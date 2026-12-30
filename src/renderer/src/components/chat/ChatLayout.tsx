@@ -8,6 +8,7 @@ import {
 import { MoonIcon, SparklesIcon, SunIcon } from 'lucide-react'
 import { ThreadList } from '@/components/chat/assistant-ui/elements/thread-list.aui'
 import { Thread, type ThreadComponents } from '@/components/chat/assistant-ui/elements/thread.aui'
+import { WaybillQueryHost } from '@/components/tool-ui/WaybillQueryHost'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import {
@@ -31,7 +32,8 @@ const CHAT_CONFIG = AuiConfig({
       label: '用通俗语言讲清楚',
       prompt: '用通俗易懂的方式解释一下什么是 AI Agent'
     },
-    { title: '制定计划', label: '安排今天的工作', prompt: '帮我制定一份高效的今日工作计划' }
+    { title: '制定计划', label: '安排今天的工作', prompt: '帮我制定一份高效的今日工作计划' },
+    { title: '查询运单', label: '查看当前待提货运单', prompt: '查询运单' }
   ])
 })
 
@@ -79,10 +81,11 @@ function ThemeToggle(): React.JSX.Element {
 
 interface ChatLayoutProps {
   runtime: AssistantRuntime
-  status: ReactNode
+  headerStatus: ReactNode
+  footer: ReactNode
 }
 
-export function ChatLayout({ runtime, status }: ChatLayoutProps): React.JSX.Element {
+export function ChatLayout({ runtime, headerStatus, footer }: ChatLayoutProps): React.JSX.Element {
   return (
     <AssistantRuntimeProvider runtime={runtime} config={CHAT_CONFIG}>
       <SidebarProvider className="h-svh overflow-hidden">
@@ -100,7 +103,7 @@ export function ChatLayout({ runtime, status }: ChatLayoutProps): React.JSX.Elem
             <ThreadList />
           </SidebarContent>
           <SidebarFooter className="border-t border-sidebar-border px-3 py-2.5">
-            {status}
+            {footer}
           </SidebarFooter>
           <SidebarRail />
         </Sidebar>
@@ -109,13 +112,15 @@ export function ChatLayout({ runtime, status }: ChatLayoutProps): React.JSX.Elem
             <SidebarTrigger />
             <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
             <span className="text-sm font-medium">对话</span>
-            <div className="ms-auto">
+            <div className="ms-auto flex items-center gap-2">
+              {headerStatus}
               <ThemeToggle />
             </div>
           </header>
           <div className="min-h-0 flex-1">
             <Thread components={THREAD_COMPONENTS} />
           </div>
+          <WaybillQueryHost />
         </SidebarInset>
       </SidebarProvider>
     </AssistantRuntimeProvider>

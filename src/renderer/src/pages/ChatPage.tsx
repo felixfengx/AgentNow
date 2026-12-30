@@ -1,4 +1,5 @@
 import { ChatLayout } from '@/components/chat/ChatLayout'
+import { UserSessionFooter } from '@/components/chat/UserSessionFooter'
 import { Badge } from '@/components/ui/badge'
 import { useAgentStream } from '@/hooks/useAgentStream'
 import { useBackendHealth } from '@/hooks/useBackendHealth'
@@ -22,19 +23,22 @@ function BackendStatusBadge(): React.JSX.Element {
   const backendVersion = useAppStore((s) => s.backendVersion)
 
   return (
-    <div className="flex items-center justify-between text-xs text-muted-foreground">
-      <span>后端服务</span>
-      <Badge variant="outline" className="gap-1.5">
-        <span className={cn('size-1.5 rounded-full', STATUS_DOT[backendStatus])} />
-        {STATUS_TEXT[backendStatus]}
-        {backendStatus === 'connected' && backendVersion ? ` · v${backendVersion}` : ''}
-      </Badge>
-    </div>
+    <Badge variant="outline" className="gap-1.5 text-xs font-normal text-muted-foreground">
+      <span className={cn('size-1.5 rounded-full', STATUS_DOT[backendStatus])} />
+      后端服务 · {STATUS_TEXT[backendStatus]}
+      {backendStatus === 'connected' && backendVersion ? ` · v${backendVersion}` : ''}
+    </Badge>
   )
 }
 
 export function ChatPage(): React.JSX.Element {
   useBackendHealth()
   const runtime = useAgentStream()
-  return <ChatLayout runtime={runtime} status={<BackendStatusBadge />} />
+  return (
+    <ChatLayout
+      runtime={runtime}
+      headerStatus={<BackendStatusBadge />}
+      footer={<UserSessionFooter />}
+    />
+  )
 }

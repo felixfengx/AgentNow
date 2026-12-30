@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     xai_base_url: str = "https://api.grok.com/v1"
     model_name: str = "grok-4.7"
     port: int = 8765
+    wt4pl_base_url: str = "https://gateway-k8s-test.wt4pl.com/app"
 
 
 @lru_cache

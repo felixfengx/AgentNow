@@ -38,6 +38,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session Status */
+        get: operations["get_session_status_api_auth_session_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login With Code */
+        post: operations["login_with_code_api_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout Session */
+        post: operations["logout_session_api_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/waybills/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Query Waybill Page */
+        post: operations["query_waybill_page_api_waybills_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -59,6 +127,84 @@ export interface components {
             /** Messages */
             messages: components["schemas"]["ChatMessage"][];
         };
+        /** DeliveryNoteCard */
+        DeliveryNoteCard: {
+            /**
+             * Delivery Note Id
+             * @default
+             */
+            delivery_note_id: string;
+            /**
+             * Delivery Note No
+             * @default
+             */
+            delivery_note_no: string;
+            /**
+             * Vehicle Plate
+             * @default
+             */
+            vehicle_plate: string;
+            /**
+             * Cargo
+             * @default
+             */
+            cargo: string;
+            /**
+             * Send Address
+             * @default
+             */
+            send_address: string;
+            /**
+             * Receive Address
+             * @default
+             */
+            receive_address: string;
+            /**
+             * Load Time
+             * @default
+             */
+            load_time: string;
+            /**
+             * Unload Time
+             * @default
+             */
+            unload_time: string;
+            /**
+             * Send Contact Name
+             * @default
+             */
+            send_contact_name: string;
+            /**
+             * Send Contact Mobile
+             * @default
+             */
+            send_contact_mobile: string;
+            /**
+             * Receive Contact Name
+             * @default
+             */
+            receive_contact_name: string;
+            /**
+             * Receive Contact Mobile
+             * @default
+             */
+            receive_contact_mobile: string;
+            /**
+             * Transport Status Name
+             * @default
+             */
+            transport_status_name: string;
+            /**
+             * Audit Status Name
+             * @default
+             */
+            audit_status_name: string;
+            /**
+             * Customer Receive Status Name
+             * @default
+             */
+            customer_receive_status_name: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -77,6 +223,23 @@ export interface components {
              */
             version: string;
         };
+        /** LoginRequest */
+        LoginRequest: {
+            /** Phone */
+            phone: string;
+            /** Message Code */
+            message_code: string;
+        };
+        /** SessionResponse */
+        SessionResponse: {
+            /** Logged In */
+            logged_in: boolean;
+            /**
+             * Phone Masked
+             * @default
+             */
+            phone_masked: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -89,6 +252,97 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WaybillCard */
+        WaybillCard: {
+            /**
+             * Waybill Id
+             * @default
+             */
+            waybill_id: string;
+            /**
+             * Loading Order No
+             * @default
+             */
+            loading_order_no: string;
+            /**
+             * Logistics Name
+             * @default
+             */
+            logistics_name: string;
+            /**
+             * Pay Status Name
+             * @default
+             */
+            pay_status_name: string;
+            /**
+             * Audit Status Name
+             * @default
+             */
+            audit_status_name: string;
+            /** Delivery Notes */
+            delivery_notes?: components["schemas"]["DeliveryNoteCard"][];
+        };
+        /** WaybillQueryRequest */
+        WaybillQueryRequest: {
+            /**
+             * Page Index
+             * @default 1
+             */
+            page_index: number;
+            /**
+             * Page Size
+             * @default 10
+             */
+            page_size: number;
+            /**
+             * Transport Status
+             * @default 1
+             */
+            transport_status: number;
+            /**
+             * Send Address
+             * @default
+             */
+            send_address: string;
+            /**
+             * Receive Address
+             * @default
+             */
+            receive_address: string;
+        };
+        /**
+         * WaybillQueryResponse
+         * @description 运单查询结果，供普通接口和前端弹窗使用。
+         */
+        WaybillQueryResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "need_login" | "error";
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Total Count
+             * @default 0
+             */
+            total_count: number;
+            /**
+             * Current Page
+             * @default 1
+             */
+            current_page: number;
+            /**
+             * Total Page
+             * @default 0
+             */
+            total_page: number;
+            /** Items */
+            items?: components["schemas"]["WaybillCard"][];
         };
     };
     responses: never;
@@ -139,6 +393,112 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_session_status_api_auth_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+        };
+    };
+    login_with_code_api_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_session_api_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+        };
+    };
+    query_waybill_page_api_waybills_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaybillQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaybillQueryResponse"];
                 };
             };
             /** @description Validation Error */

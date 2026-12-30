@@ -8,6 +8,7 @@ from langchain_xai import ChatXAI
 from langgraph.graph.state import CompiledStateGraph
 
 from app.agent.prompts import SYSTEM_PROMPT
+from app.agent.tools import TOOLS
 from app.config import get_settings
 
 
@@ -28,7 +29,7 @@ def build_model() -> BaseChatModel:
 
 
 def build_agent(model: BaseChatModel) -> CompiledStateGraph:
-    return create_agent(model, tools=[], system_prompt=SYSTEM_PROMPT, name="agent-now")
+    return create_agent(model, tools=TOOLS, system_prompt=SYSTEM_PROMPT, name="agent-now")
 
 
 @lru_cache

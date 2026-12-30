@@ -2,10 +2,12 @@
 
 from fastapi import APIRouter
 
-from app.api import chat, health
+from app.api import auth, chat, health, waybills
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(health.router)
 api_router.include_router(chat.router)
+api_router.include_router(auth.router)
+api_router.include_router(waybills.router)
 
 __all__ = ["api_router"]

@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,7 +14,12 @@ from app.main import app
 client = TestClient(app)
 
 
-def _parse_sse(body: str) -> list[tuple[str, dict[str, str]]]:
+class ToolFriendlyFakeChatModel(GenericFakeChatModel):
+    def bind_tools(self, tools: object, **kwargs: object) -> "ToolFriendlyFakeChatModel":
+        return self
+
+
+def _parse_sse(body: str) -> list[tuple[str, dict[str, Any]]]:
     events = []
     for block in body.replace("\r\n", "\n").split("\n\n"):
         fields = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line)
@@ -23,7 +29,7 @@ def _parse_sse(body: str) -> list[tuple[str, dict[str, str]]]:
 
 
 def _use_fake_model(monkeypatch: pytest.MonkeyPatch, reply: AIMessage) -> None:
-    agent = graph.build_agent(GenericFakeChatModel(messages=iter([reply])))
+    agent = graph.build_agent(ToolFriendlyFakeChatModel(messages=iter([reply])))
     monkeypatch.setattr(chat, "get_agent", lambda: agent)
 
 
@@ -42,7 +48,7 @@ def test_chat_stream_emits_tokens(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_chat_stream_reports_model_errors(monkeypatch: pytest.MonkeyPatch) -> None:
-    agent = graph.build_agent(GenericFakeChatModel(messages=iter([])))
+    agent = graph.build_agent(ToolFriendlyFakeChatModel(messages=iter([])))
     monkeypatch.setattr(chat, "get_agent", lambda: agent)
     response = client.post(
         "/api/chat/stream", json={"messages": [{"role": "user", "content": "hi"}]}
@@ -73,3 +79,53 @@ def test_chat_stream_requires_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_chat_stream_rejects_invalid_messages(messages: list[dict[str, str]]) -> None:
     response = client.post("/api/chat/stream", json={"messages": messages})
     assert response.status_code == 422
+
+
+def test_chat_stream_waybill_keyword_asks_login() -> None:
+    response = client.post(
+        "/api/chat/stream",
+        json={"messages": [{"role": "user", "content": "请帮我查询运单"}]},
+    )
+    assert response.status_code == 200
+    events = _parse_sse(response.text)
+    tool_events = [data for name, data in events if name == "tool"]
+    assert tool_events
+    assert tool_events[0]["name"] == "query_waybills"
+    assert tool_events[0]["result"]["status"] == "need_login"
+    text = "".join(data["content"] for name, data in events if name == "token")
+    assert "登录" in text
+    assert events[-1][0] == "done"
+
+
+def test_chat_stream_waybill_keyword_returns_cards(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services import waybill as waybill_service
+    from app.services.session_store import BizSession, save_session
+
+    save_session(BizSession(access_token="token", user_id="u1", phone="15522687531"))
+    monkeypatch.setattr(
+        waybill_service,
+        "list_delivery_notes",
+        lambda *args, **kwargs: {
+            "totalCount": 1,
+            "currentPage": 1,
+            "totalPage": 1,
+            "objList": [
+                {
+                    "waybillId": "wb-1",
+                    "loadingOrderNo": "Z1",
+                    "logisticsName": "测试物流",
+                    "payStatusName": "结算",
+                    "auditStatusName": "待审核",
+                    "deliveryNoteList": [],
+                }
+            ],
+        },
+    )
+    response = client.post(
+        "/api/chat/stream",
+        json={"messages": [{"role": "user", "content": "查询运单"}]},
+    )
+    events = _parse_sse(response.text)
+    tool_events = [data for name, data in events if name == "tool"]
+    assert tool_events[0]["result"]["status"] == "ok"
+    assert tool_events[0]["result"]["items"][0]["loading_order_no"] == "Z1"

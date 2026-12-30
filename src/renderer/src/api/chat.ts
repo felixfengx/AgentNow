@@ -5,8 +5,11 @@ export type ChatMessage = components['schemas']['ChatMessage']
 export type ChatRequest = components['schemas']['ChatRequest']
 
 export interface ChatDelta {
-  type: 'token' | 'reasoning'
+  type: 'token' | 'reasoning' | 'tool'
   content: string
+  name?: string
+  tool_call_id?: string
+  result?: unknown
 }
 
 /** POST /api/chat/stream：把 SSE 回调转换成可逐条消费的异步迭代器 */
@@ -34,9 +37,24 @@ export async function* streamChat(
     body: request,
     signal: controller.signal,
     onMessage: (event) => {
-      const data = JSON.parse(event.data) as { content?: string; message?: string }
+      const data = JSON.parse(event.data) as {
+        content?: string
+        message?: string
+        name?: string
+        tool_call_id?: string
+        result?: unknown
+      }
       if (event.event === 'token' || event.event === 'reasoning') {
         queue.push({ type: event.event, content: data.content ?? '' })
+        notify()
+      } else if (event.event === 'tool') {
+        queue.push({
+          type: 'tool',
+          content: '',
+          name: data.name,
+          tool_call_id: data.tool_call_id,
+          result: data.result
+        })
         notify()
       } else if (event.event === 'error') {
         throw new Error(data.message ?? '模型调用失败')

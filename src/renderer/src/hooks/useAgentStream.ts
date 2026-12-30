@@ -14,6 +14,7 @@ import {
   type ThreadMessage
 } from '@assistant-ui/react'
 import { streamChat, type ChatMessage } from '@/api/chat'
+import { handleWaybillToolResult } from '@/stores/waybill'
 
 // 与后端 ChatRequest 的消息条数上限保持一致
 const MAX_HISTORY = 200
@@ -30,6 +31,14 @@ const agentAdapter: ChatModelAdapter = {
   async *run({ messages, abortSignal, unstable_threadId }) {
     let text = ''
     let reasoning = ''
+    const toolParts: Array<{
+      type: 'tool-call'
+      toolCallId: string
+      toolName: string
+      args: Record<string, never>
+      argsText: string
+      result: unknown
+    }> = []
     const request = {
       thread_id: unstable_threadId ?? null,
       messages: toChatMessages(messages).slice(-MAX_HISTORY)
@@ -37,16 +46,28 @@ const agentAdapter: ChatModelAdapter = {
 
     for await (const delta of streamChat(request, abortSignal)) {
       if (delta.type === 'reasoning') reasoning += delta.content
-      else text += delta.content
+      else if (delta.type === 'tool') {
+        const toolName = delta.name || 'query_waybills'
+        toolParts.push({
+          type: 'tool-call',
+          toolCallId: delta.tool_call_id || `${toolName}-${toolParts.length + 1}`,
+          toolName,
+          args: {},
+          argsText: '{}',
+          result: delta.result
+        })
+        handleWaybillToolResult(toolName, delta.result)
+      } else text += delta.content
       yield {
         content: [
           ...(reasoning ? [{ type: 'reasoning' as const, text: reasoning }] : []),
+          ...toolParts,
           ...(text ? [{ type: 'text' as const, text }] : [])
         ]
       }
     }
 
-    if (!text && !reasoning && !abortSignal.aborted) {
+    if (!text && !reasoning && toolParts.length === 0 && !abortSignal.aborted) {
       throw new Error('模型没有返回内容，请重试')
     }
   }
