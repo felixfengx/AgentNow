@@ -12,7 +12,7 @@
 
 ```
 AgentNow/
-├─ package.json              # 前端依赖与脚本（packageManager: pnpm@12.4.1）
+├─ package.json              # 前端依赖与脚本（packageManager: pnpm@10.14.0）
 ├─ pnpm-workspace.yaml       # pnpm 配置：放行 electron / esbuild 的安装脚本
 ├─ electron.vite.config.ts   # electron-vite 配置（React、Tailwind、@ 别名）
 ├─ tsconfig*.json            # tsconfig.node.json（主进程/preload）、tsconfig.web.json（渲染进程）
@@ -84,7 +84,7 @@ AgentNow/
 ## 环境要求
 
 - Node.js 22 或更高（开发机为 Node 24）
-- pnpm 12（`package.json` 里写的是 `pnpm@12.4.1`；启用了 corepack 的话会自动使用这个版本）
+- pnpm 10（`package.json` 里写的是 `pnpm@10.14.0`；启用了 corepack 的话会自动使用这个版本）
 - Python 3.12 或更高（开发机为 Python 3.13）
 - uv（后端依赖管理）
 
