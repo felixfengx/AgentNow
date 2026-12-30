@@ -44,26 +44,33 @@ const agentAdapter: ChatModelAdapter = {
       messages: toChatMessages(messages).slice(-MAX_HISTORY)
     }
 
-    for await (const delta of streamChat(request, abortSignal)) {
-      if (delta.type === 'reasoning') reasoning += delta.content
-      else if (delta.type === 'tool') {
-        const toolName = delta.name || 'query_waybills'
-        toolParts.push({
-          type: 'tool-call',
-          toolCallId: delta.tool_call_id || `${toolName}-${toolParts.length + 1}`,
-          toolName,
-          args: {},
-          argsText: '{}',
-          result: delta.result
-        })
-        handleWaybillToolResult(toolName, delta.result)
-      } else text += delta.content
-      yield {
-        content: [
-          ...(reasoning ? [{ type: 'reasoning' as const, text: reasoning }] : []),
-          ...toolParts,
-          ...(text ? [{ type: 'text' as const, text }] : [])
-        ]
+    let pendingWaybill: { toolName: string; result: unknown } | null = null
+    try {
+      for await (const delta of streamChat(request, abortSignal)) {
+        if (delta.type === 'reasoning') reasoning += delta.content
+        else if (delta.type === 'tool') {
+          const toolName = delta.name || 'query_waybills'
+          toolParts.push({
+            type: 'tool-call',
+            toolCallId: delta.tool_call_id || `${toolName}-${toolParts.length + 1}`,
+            toolName,
+            args: {},
+            argsText: '{}',
+            result: delta.result
+          })
+          pendingWaybill = { toolName, result: delta.result }
+        } else text += delta.content
+        yield {
+          content: [
+            ...(reasoning ? [{ type: 'reasoning' as const, text: reasoning }] : []),
+            ...toolParts,
+            ...(text ? [{ type: 'text' as const, text }] : [])
+          ]
+        }
+      }
+    } finally {
+      if (!abortSignal.aborted && pendingWaybill) {
+        handleWaybillToolResult(pendingWaybill.toolName, pendingWaybill.result)
       }
     }
 

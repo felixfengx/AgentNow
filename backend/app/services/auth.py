@@ -1,6 +1,8 @@
-"""业务登录：校验手机号和验证码，登录成功后写入本机会话。"""
+"""业务登录：校验手机号和验证码，登录成功后写入本机会话并持久化用户元信息。"""
 
 import re
+import time
+from typing import Any
 
 from app.clients.wt4pl import Wt4plError, login_with_sms
 from app.services.session_store import (
@@ -50,6 +52,10 @@ def login(phone: str, message_code: str) -> dict[str, str | bool]:
             access_token=token,
             user_id=str(data.get("id") or ""),
             phone=phone,
+            driver_status=str(data.get("driverStatus") or ""),
+            expires_in=_optional_int(data.get("expires_in")),
+            password_modify_num=_optional_int(data.get("passwordModifyNum")),
+            logged_in_at=time.time(),
         )
     )
     return session_status()
@@ -72,3 +78,12 @@ def require_access_token() -> str:
     if session is None or not session.access_token:
         raise PermissionError("请先登录")
     return session.access_token
+
+
+def _optional_int(value: Any) -> int | None:
+    if value in (None, ""):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None

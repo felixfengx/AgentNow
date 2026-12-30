@@ -138,7 +138,7 @@ pnpm backend:dev
 - 界面使用 assistant-ui 的 `Thread` 和 `ThreadList`，外层布局使用 shadcn/ui 的 `Sidebar`。
 - 主题色为 `#1E76D6`，辅助色为青绿 `#0E7C7E` 和琥珀 `#E8A33D`，定义在 `src/renderer/src/index.css`。
 - 前端通过 `POST /api/chat/stream` 发送当前会话的历史消息，后端用 SSE 返回 `token`、`reasoning`、`tool`、`error`、`done` 事件。
-- 用户消息匹配“查询运单”“查询已签收运单”“查看运单”等同类问句时，后端会调用业务接口查询运单；未登录时弹出手机号和验证码登录框，查询结果以弹窗卡片左右切换展示。提问里的运输状态、单号、发货地、收货地、联系人、日期等会映射到查询参数。
+- 查询运单走 LangChain 工具调用：模型绑定 `query_waybills` 后自行发起工具调用，后端执行工具并把结果交回模型分析。运单相关说明不写进固定系统提示词，只在本轮需要时作为动态提示词注入。模型分析完成后，前端再弹出登录框或运单卡片。未登录时弹出手机号和验证码登录框。提问里的运输状态、单号、发货地、收货地、联系人、日期等会映射到查询参数。登录成功后，用户元信息会持久化到本机，重启后端后仍可恢复会话。
 - 会话列表和历史消息保存在本机 `localStorage`。
 - 新增组件：`pnpm dlx shadcn@latest add <组件名>`。assistant-ui 组件默认会装到 `components/assistant-ui/`，需要移到 `components/chat/assistant-ui/`。
 

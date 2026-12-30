@@ -21,6 +21,9 @@ __pycache__/
 .env.*
 !.env.example
 
+# 本机登录记忆（含 token，禁止提交）
+backend/.data/
+
 # 编辑器与系统
 .idea/
 .vscode/*

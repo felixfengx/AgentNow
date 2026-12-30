@@ -26,7 +26,7 @@ uv run pytest
 uv run ruff check .
 ```
 
-聊天接口：`POST /api/chat/stream`，请求体为 `{"thread_id": "...", "messages": [{"role": "user", "content": "..."}]}`，以 SSE 返回 `token`、`reasoning`、`tool`、`error`、`done` 事件。
+聊天接口：`POST /api/chat/stream`，请求体为 `{"thread_id": "...", "messages": [{"role": "user", "content": "..."}]}`，以 SSE 返回 `token`、`reasoning`、`tool`、`error`、`done` 事件。查询运单时由模型按工具调用流程发起 `query_waybills`，工具结果会再交给模型分析。登录成功后的用户元信息保存在 `backend/.data/user_session.json`，该文件已被 git 忽略。
 
 运单查询：`POST /api/waybills/query`。业务网关接口是 `POST /app/api/deliveryNote/listByPage`，请求字段如下。用户提问中的对应信息会映射到这些参数；发货地、收货地会转成 6 位行政区划代码后再传给业务接口。
 

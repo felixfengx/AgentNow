@@ -63,7 +63,7 @@ class WaybillQueryResult(BaseModel):
 
 
 def contains_waybill_keyword(text: str) -> bool:
-    """匹配“查询运单”“查询已签收运单”等同类问句，命中后直接查接口并弹窗。"""
+    """匹配“查询运单”“查询已签收运单”等同类问句，用于注入本轮运单工具提示词。"""
     compact = re.sub(r"\s+", "", text or "")
     if not compact:
         return False

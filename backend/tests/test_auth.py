@@ -18,7 +18,13 @@ def test_login_success_hides_token(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         auth,
         "login_with_sms",
-        lambda phone, code: {"access_token": "secret-token", "id": "user-1"},
+        lambda phone, code: {
+            "access_token": "secret-token",
+            "id": "user-1",
+            "driverStatus": "Y",
+            "expires_in": 3600,
+            "passwordModifyNum": 0,
+        },
     )
     response = client.post("/api/auth/login", json={"phone": "15522687531", "message_code": "1111"})
     assert response.status_code == 200
@@ -27,6 +33,25 @@ def test_login_success_hides_token(monkeypatch: pytest.MonkeyPatch) -> None:
     assert data["phone_masked"] == "155****7531"
     assert "secret-token" not in response.text
     assert "access_token" not in data
+
+    from app.memory.user_memory import load_user_memory
+    from app.services.session_store import get_session, reset_session_cache
+
+    saved = load_user_memory()
+    assert saved is not None
+    assert saved["user_id"] == "user-1"
+    assert saved["phone"] == "15522687531"
+    assert saved["driver_status"] == "Y"
+    assert saved["expires_in"] == 3600
+    assert saved["password_modify_num"] == 0
+    assert saved["access_token"] == "secret-token"
+
+    reset_session_cache()
+    restored = get_session()
+    assert restored is not None
+    assert restored.user_id == "user-1"
+    assert restored.driver_status == "Y"
+    assert client.get("/api/auth/session").json()["logged_in"] is True
 
 
 def test_login_maps_gateway_error(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -49,3 +74,7 @@ def test_session_and_logout(monkeypatch: pytest.MonkeyPatch) -> None:
     assert client.get("/api/auth/session").json()["logged_in"] is True
     logout = client.post("/api/auth/logout")
     assert logout.json()["logged_in"] is False
+
+    from app.memory.user_memory import load_user_memory
+
+    assert load_user_memory() is None

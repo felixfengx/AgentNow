@@ -7,7 +7,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_xai import ChatXAI
 from langgraph.graph.state import CompiledStateGraph
 
-from app.agent.prompts import SYSTEM_PROMPT
+from app.agent.context import AgentContext
+from app.agent.middleware.dynamic_prompt import runtime_system_prompt
 from app.agent.tools import TOOLS
 from app.config import get_settings
 
@@ -29,7 +30,15 @@ def build_model() -> BaseChatModel:
 
 
 def build_agent(model: BaseChatModel) -> CompiledStateGraph:
-    return create_agent(model, tools=TOOLS, system_prompt=SYSTEM_PROMPT, name="agent-now")
+    # create_agent 会 bind_tools，并按文档完成：模型发起 tool_calls -> 执行工具
+    # -> 写入 ToolMessage -> 模型根据工具结果生成最终回复。
+    return create_agent(
+        model,
+        tools=TOOLS,
+        middleware=[runtime_system_prompt],
+        context_schema=AgentContext,
+        name="agent-now",
+    )
 
 
 @lru_cache

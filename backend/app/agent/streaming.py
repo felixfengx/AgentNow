@@ -14,7 +14,7 @@ from langchain_core.messages import (
 )
 from langgraph.graph.state import CompiledStateGraph
 
-from app.services.waybill import WaybillQueryResult, query_waybills
+from app.agent.context import AgentContext, build_agent_context
 
 ChatRole = Literal["user", "assistant"]
 StreamEventType = Literal["token", "reasoning", "tool"]
@@ -75,37 +75,19 @@ def _tool_payload(message: ToolMessage) -> dict[str, Any]:
     }
 
 
-def waybill_summary(result: WaybillQueryResult) -> str:
-    if result.status == "need_login":
-        return result.message or "查询运单需要先登录，请输入手机号和验证码。"
-    if result.status == "error":
-        return result.message or "运单查询失败，请稍后重试。"
-    if not result.items:
-        return result.message or "没有查询到符合条件的运单。"
-    return f"{result.message}。可在弹窗中左右切换查看运单卡片。"
-
-
-async def stream_waybill_keyword_query(user_question: str = "") -> AsyncIterator[StreamEvent]:
-    """用户触发“查询运单”关键词时，直接查业务接口，不依赖模型是否发起工具调用。"""
-    result = query_waybills(user_question=user_question)
-    yield StreamEvent(
-        "tool",
-        payload={
-            "name": "query_waybills",
-            "tool_call_id": "keyword-query-waybills",
-            "result": result.model_dump(),
-        },
-    )
-    yield StreamEvent("token", content=waybill_summary(result))
-
-
-async def stream_chat(
-    agent: CompiledStateGraph, turns: Sequence[ChatTurn], thread_id: str | None = None
+async def _stream_agent_messages(
+    agent: CompiledStateGraph,
+    messages: Sequence[BaseMessage],
+    thread_id: str | None = None,
+    context: AgentContext | None = None,
 ) -> AsyncIterator[StreamEvent]:
-    """按前端传来的完整对话历史生成回复，这样编辑消息和重新生成都能得到正确的上下文。"""
     config = {"configurable": {"thread_id": thread_id}} if thread_id else {}
+    runtime_context = context or build_agent_context()
     async for chunk, _metadata in agent.astream(
-        {"messages": to_langchain_messages(turns)}, config=config, stream_mode="messages"
+        {"messages": list(messages)},
+        config=config,
+        context=runtime_context,
+        stream_mode="messages",
     ):
         if isinstance(chunk, ToolMessage):
             yield StreamEvent("tool", payload=_tool_payload(chunk))
@@ -116,3 +98,11 @@ async def stream_chat(
             yield StreamEvent("reasoning", content=reasoning)
         if text := str(chunk.text):
             yield StreamEvent("token", content=text)
+
+
+async def stream_chat(
+    agent: CompiledStateGraph, turns: Sequence[ChatTurn], thread_id: str | None = None
+) -> AsyncIterator[StreamEvent]:
+    """按前端传来的完整对话历史生成回复，这样编辑消息和重新生成都能得到正确的上下文。"""
+    async for event in _stream_agent_messages(agent, to_langchain_messages(turns), thread_id):
+        yield event
