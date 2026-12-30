@@ -159,6 +159,15 @@ def test_chat_stream_rejects_invalid_messages(messages: list[dict[str, str]]) ->
 
 
 def test_chat_stream_waybill_keyword_asks_login(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services import waybill as waybill_service
+
+    called = {"count": 0}
+
+    def _should_not_query(*args: object, **kwargs: object) -> dict[str, object]:
+        called["count"] += 1
+        raise AssertionError("未登录时不能查询运单接口")
+
+    monkeypatch.setattr(waybill_service, "list_delivery_notes", _should_not_query)
     _use_tool_calling_model(monkeypatch, "请帮我查询运单", "请先登录后再查询运单")
     response = client.post(
         "/api/chat/stream",
@@ -170,6 +179,7 @@ def test_chat_stream_waybill_keyword_asks_login(monkeypatch: pytest.MonkeyPatch)
     assert tool_events
     assert tool_events[0]["name"] == "query_waybills"
     assert tool_events[0]["result"]["status"] == "need_login"
+    assert called["count"] == 0
     text = "".join(data["content"] for name, data in events if name == "token")
     assert "登录" in text
     assert events[-1][0] == "done"

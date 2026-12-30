@@ -13,8 +13,11 @@ import {
   type ChatModelAdapter,
   type ThreadMessage
 } from '@assistant-ui/react'
+import { fetchSession } from '@/api/auth'
 import { streamChat, type ChatMessage } from '@/api/chat'
-import { handleWaybillToolResult } from '@/stores/waybill'
+import { containsWaybillKeyword } from '@/lib/waybill-intent'
+import { useAuthStore } from '@/stores/auth'
+import { handleWaybillToolResult, useWaybillStore } from '@/stores/waybill'
 
 // 与后端 ChatRequest 的消息条数上限保持一致
 const MAX_HISTORY = 200
@@ -25,6 +28,27 @@ function toChatMessages(messages: readonly ThreadMessage[]): ChatMessage[] {
     const content = message.content.map((part) => (part.type === 'text' ? part.text : '')).join('')
     return content ? [{ role: message.role, content }] : []
   })
+}
+
+function lastUserText(messages: readonly ThreadMessage[]): string {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index]
+    if (message?.role !== 'user') continue
+    return message.content.map((part) => (part.type === 'text' ? part.text : '')).join('')
+  }
+  return ''
+}
+
+async function shouldAskLoginForWaybill(userText: string): Promise<boolean> {
+  if (!containsWaybillKeyword(userText)) return false
+  try {
+    const session = await fetchSession()
+    useAuthStore.getState().setSession(session)
+    return !session.logged_in
+  } catch {
+    useAuthStore.getState().setSession({ logged_in: false, phone_masked: '' })
+    return true
+  }
 }
 
 const agentAdapter: ChatModelAdapter = {
@@ -45,6 +69,11 @@ const agentAdapter: ChatModelAdapter = {
     }
 
     let pendingWaybill: { toolName: string; result: unknown } | null = null
+    const userText = lastUserText(messages)
+    const askLogin = await shouldAskLoginForWaybill(userText)
+    if (askLogin) {
+      useWaybillStore.getState().setLastQuery({ user_question: userText })
+    }
     try {
       for await (const delta of streamChat(request, abortSignal)) {
         if (delta.type === 'reasoning') reasoning += delta.content
@@ -71,6 +100,8 @@ const agentAdapter: ChatModelAdapter = {
     } finally {
       if (!abortSignal.aborted && pendingWaybill) {
         handleWaybillToolResult(pendingWaybill.toolName, pendingWaybill.result)
+      } else if (!abortSignal.aborted && askLogin) {
+        useWaybillStore.getState().openLogin()
       }
     }
 

@@ -44,6 +44,11 @@ export function useWaybillQuery(): {
       }
       showResult(result)
     } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        useAuthStore.getState().setSession({ logged_in: false, phone_masked: '' })
+        openLogin()
+        return
+      }
       setError(readErrorMessage(error, '运单查询失败'))
     } finally {
       setQuerying(false)

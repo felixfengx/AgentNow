@@ -62,6 +62,7 @@ def login(phone: str, message_code: str) -> dict[str, str | bool]:
 
 
 def logout() -> dict[str, str | bool]:
+    """退出登录：同时清掉进程内会话和本机登录记忆。"""
     clear_session()
     return session_status()
 

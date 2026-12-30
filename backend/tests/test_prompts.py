@@ -1,6 +1,11 @@
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from app.agent.prompts import SYSTEM_PROMPT, WAYBILL_TOOL_PROMPT, build_system_prompt
+from app.agent.prompts import (
+    SYSTEM_PROMPT,
+    WAYBILL_LOGIN_PROMPT,
+    WAYBILL_TOOL_PROMPT,
+    build_system_prompt,
+)
 
 
 def test_system_prompt_does_not_hardcode_tool_instructions() -> None:
@@ -11,7 +16,12 @@ def test_system_prompt_does_not_hardcode_tool_instructions() -> None:
 def test_dynamic_prompt_injects_waybill_instructions_only_when_needed() -> None:
     casual = build_system_prompt([HumanMessage(content="今天天气怎么样")])
     assert WAYBILL_TOOL_PROMPT not in casual
+    assert WAYBILL_LOGIN_PROMPT not in casual
     assert "当前用户尚未登录" in casual
+
+    logged_out_waybill = build_system_prompt([HumanMessage(content="查询已签收运单")])
+    assert WAYBILL_LOGIN_PROMPT in logged_out_waybill
+    assert WAYBILL_TOOL_PROMPT not in logged_out_waybill
 
     waybill = build_system_prompt(
         [HumanMessage(content="查询已签收运单")],
@@ -42,6 +52,7 @@ def test_dynamic_prompt_keeps_tool_instructions_during_analysis() -> None:
                 ],
             ),
             ToolMessage(content="{}", name="query_waybills", tool_call_id="call_1"),
-        ]
+        ],
+        logged_in=True,
     )
     assert WAYBILL_TOOL_PROMPT in prompt

@@ -51,12 +51,8 @@ def test_query_requires_login() -> None:
         "/api/waybills/query",
         json={"user_question": "查询运单 从郑州到邯郸"},
     )
-    assert response.status_code == 200
-    data = response.json()
-    assert data["status"] == "need_login"
-    assert data["items"] == []
-    assert data["query"]["send_address"] == "410100"
-    assert data["query"]["receive_address"] == "130400"
+    assert response.status_code == 401
+    assert "登录" in response.json()["detail"]
 
 
 def test_query_maps_cards(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -116,5 +112,6 @@ def test_query_clears_session_when_token_invalid(monkeypatch: pytest.MonkeyPatch
 
     monkeypatch.setattr(waybill, "list_delivery_notes", _expired)
     response = client.post("/api/waybills/query", json={})
+    assert response.status_code == 200
     assert response.json()["status"] == "need_login"
     assert client.get("/api/auth/session").json()["logged_in"] is False

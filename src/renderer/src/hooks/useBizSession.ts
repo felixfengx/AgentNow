@@ -21,9 +21,11 @@ export function useBizSession(): {
 
   const logout = async (): Promise<void> => {
     const session = await logoutSession()
-    setSession(session)
+    setSession(session.logged_in ? session : { logged_in: false, phone_masked: '' })
     useWaybillStore.getState().closeLogin()
     useWaybillStore.getState().closeResult()
+    useWaybillStore.getState().setLastQuery({})
+    useWaybillStore.getState().setError(null)
   }
 
   return { logout }

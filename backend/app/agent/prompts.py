@@ -18,6 +18,11 @@ WAYBILL_TOOL_PROMPT = (
     "若工具返回 need_login，明确告诉用户需要先输入手机号和验证码登录。"
 )
 
+WAYBILL_LOGIN_PROMPT = (
+    "当前用户尚未登录，不能查询运单。请明确告诉用户需要先输入手机号和验证码登录，"
+    "不要编造运单数据，也不要尝试调用查询工具。"
+)
+
 
 def message_text(message: BaseMessage) -> str:
     content = message.content
@@ -83,5 +88,5 @@ def build_system_prompt(
     ]
     user_text = last_user_text(messages)
     if contains_waybill_keyword(user_text) or has_waybill_tool_result(messages):
-        parts.append(WAYBILL_TOOL_PROMPT)
+        parts.append(WAYBILL_TOOL_PROMPT if logged_in else WAYBILL_LOGIN_PROMPT)
     return "\n\n".join(parts)

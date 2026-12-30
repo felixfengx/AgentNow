@@ -9,6 +9,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from app.agent.context import AgentContext
 from app.agent.middleware.dynamic_prompt import runtime_system_prompt
+from app.agent.middleware.waybill_login import waybill_login_guard
 from app.agent.tools import TOOLS
 from app.config import get_settings
 
@@ -35,7 +36,7 @@ def build_agent(model: BaseChatModel) -> CompiledStateGraph:
     return create_agent(
         model,
         tools=TOOLS,
-        middleware=[runtime_system_prompt],
+        middleware=[runtime_system_prompt, waybill_login_guard],
         context_schema=AgentContext,
         name="agent-now",
     )

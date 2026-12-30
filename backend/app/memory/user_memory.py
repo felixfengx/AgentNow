@@ -39,8 +39,14 @@ def load_user_memory() -> dict[str, Any] | None:
 def clear_user_memory() -> None:
     path = memory_path()
     tmp_path = path.with_suffix(".tmp")
+    last_error: OSError | None = None
     for candidate in (path, tmp_path):
-        try:
-            candidate.unlink(missing_ok=True)
-        except OSError:
-            continue
+        for _ in range(3):
+            try:
+                candidate.unlink(missing_ok=True)
+                last_error = None
+                break
+            except OSError as exc:
+                last_error = exc
+        if candidate.exists():
+            raise OSError("无法清除登录记忆文件") from last_error

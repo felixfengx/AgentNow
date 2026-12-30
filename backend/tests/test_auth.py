@@ -76,5 +76,11 @@ def test_session_and_logout(monkeypatch: pytest.MonkeyPatch) -> None:
     assert logout.json()["logged_in"] is False
 
     from app.memory.user_memory import load_user_memory
+    from app.services.session_store import get_session, reset_session_cache
 
     assert load_user_memory() is None
+    reset_session_cache()
+    assert get_session() is None
+    query = client.post("/api/waybills/query", json={"user_question": "查询运单"})
+    assert query.status_code == 401
+    assert client.get("/api/auth/session").json()["logged_in"] is False
