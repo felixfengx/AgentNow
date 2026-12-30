@@ -1,0 +1,7 @@
+node_modules
+out
+dist
+backend/.venv
+pnpm-lock.yaml
+uv.lock
+src/renderer/src/api/types.gen.ts

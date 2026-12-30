@@ -1,0 +1,12 @@
+packages:
+  - '.'
+
+# pnpm 10
+onlyBuiltDependencies:
+  - electron
+  - esbuild
+
+# pnpm 11+
+allowBuilds:
+  electron: true
+  esbuild: true
