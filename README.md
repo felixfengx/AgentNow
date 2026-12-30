@@ -86,6 +86,7 @@ AgentNow/
 
 - Node.js 22 或更高（开发机为 Node 24）
 - pnpm 10（`package.json` 里写的是 `pnpm@10.14.0`；启用了 corepack 的话会自动使用这个版本）
+- npm 源：项目根目录的 `.npmrc` 固定使用官方源 `https://registry.npmjs.org/`
 - Python 3.12 或更高（开发机为 Python 3.13）
 - uv（后端依赖管理）
 
