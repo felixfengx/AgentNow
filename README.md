@@ -6,7 +6,7 @@
 - **后端**：Python + FastAPI + uvicorn + LangChain / LangGraph，用 uv 管理
 - **模型**：Grok（通过 `langchain-xai` 接入，配置见 `backend/.env.example`）
 
-当前只完成了工程初始化，没有写任何业务逻辑、工具或 Agent 代码。
+当前已接入基于 assistant-ui 的流式聊天界面和后端聊天接口，业务工具和 Agent 工具还没有实现。
 
 ## 项目结构
 
@@ -28,27 +28,28 @@ AgentNow/
 │        ├─ api/
 │        │  ├─ http.ts       # axios 封装：普通接口
 │        │  ├─ stream.ts     # fetch-event-source 封装：SSE POST，支持中途取消
-│        │  └─ types.gen.ts  # 占位：由 openapi-typescript 生成
-│        ├─ hooks/useAgentStream.ts   # 数据层骨架
-│        ├─ stores/app.ts             # Zustand：后端连接状态
+│        │  ├─ chat.ts       # 聊天流式接口
+│        │  └─ types.gen.ts  # 由 openapi-typescript 生成
+│        ├─ hooks/useAgentStream.ts   # 数据层：assistant-ui 运行时与流式对话
+│        ├─ stores/app.ts             # Zustand：后端连接状态、界面主题
 │        ├─ components/
-│        │  ├─ ui/           # shadcn 组件（button、card、badge）
-│        │  ├─ chat/         # 通用聊天 UI 层
+│        │  ├─ ui/           # shadcn/ui 组件
+│        │  ├─ chat/         # 通用聊天 UI 层（assistant-ui 组件）
 │        │  └─ tool-ui/      # 业务 tool-ui 层
-│        ├─ pages/
+│        ├─ pages/ChatPage.tsx
 │        └─ lib/utils.ts     # shadcn 的 cn()
 └─ backend/
    ├─ pyproject.toml  uv.lock  .env.example  README.md
    ├─ app/
    │  ├─ main.py             # FastAPI 入口、CORS、挂载路由
    │  ├─ config.py           # pydantic-settings 配置
-   │  ├─ api/                # 接口层：health.py、schemas.py
+   │  ├─ api/                # 接口层：health.py、chat.py、schemas.py
    │  ├─ agent/              # Agent 层：graph.py、state.py、context.py、prompts.py、mcp.py、tools/、middleware/
    │  ├─ services/           # 业务层
    │  ├─ clients/            # 外部层
    │  ├─ rag/                # 检索
    │  └─ memory/             # checkpointer、store
-   ├─ tests/test_health.py
+   ├─ tests/                 # pytest 单测
    └─ evals/
 ```
 
@@ -131,10 +132,15 @@ pnpm backend:dev
 | `pnpm backend:test`               | 运行后端 pytest                                                         |
 | `cd backend; uv run ruff check .` | 后端代码检查                                                            |
 
+## 聊天功能
+
+- 界面使用 assistant-ui 的 `Thread` 和 `ThreadList`，外层布局使用 shadcn/ui 的 `Sidebar`。
+- 主题色为 `#1E76D6`，辅助色为青绿 `#0E7C7E` 和琥珀 `#E8A33D`，定义在 `src/renderer/src/index.css`。
+- 前端通过 `POST /api/chat/stream` 发送当前会话的历史消息，后端用 SSE 返回 `token`、`reasoning`、`error`、`done` 事件。
+- 会话列表和历史消息保存在本机 `localStorage`。
+- 新增组件：`pnpm dlx shadcn@latest add <组件名>`。assistant-ui 组件默认会装到 `components/assistant-ui/`，需要移到 `components/chat/assistant-ui/`。
+
 ## 下一步计划
 
-1. 后端：用 FastAPI + `sse-starlette` 实现 `/api/chat/stream` 流式接口，接入 LangChain `create_agent` 和 Grok
-2. 前端：实现 `useAgentStream`，解析流式事件并维护消息状态
-3. 聊天界面接入 assistant-ui（目前未安装），通用聊天 UI 放在 `components/chat/`
-4. 接入 checkpointer，让会话可以持久化
-5. 第一个业务：一段话预填货源表单（结构化输出 + 表单草稿 + 提交前人工确认）
+1. 接入 checkpointer，让会话在后端持久化
+2. 第一个业务：一段话预填货源表单（结构化输出 + 表单草稿 + 提交前人工确认）

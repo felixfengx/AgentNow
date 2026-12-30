@@ -2,58 +2,70 @@
  * 数据层：负责发消息、解析流式事件、维护消息状态。
  * 聊天 UI 和业务 tool-ui 组件只消费这里输出的数据，不直接发请求。
  *
- * 目前只定义类型和函数签名骨架，具体实现待后续开发。
+ * 消息、编辑、重新生成和取消由 assistant-ui 的 LocalRuntime 管理，
+ * 会话列表和历史消息保存在本机 localStorage。
  */
+import { createLocalStorageAdapter, createSimpleTitleAdapter } from '@assistant-ui/core/react'
+import {
+  useLocalRuntime,
+  useRemoteThreadListRuntime,
+  type AssistantRuntime,
+  type ChatModelAdapter,
+  type ThreadMessage
+} from '@assistant-ui/react'
+import { streamChat, type ChatMessage } from '@/api/chat'
 
-export type AgentMessageRole = 'user' | 'assistant' | 'tool'
+// 与后端 ChatRequest 的消息条数上限保持一致
+const MAX_HISTORY = 200
 
-export interface AgentToolCall {
-  id: string
-  name: string
-  args: Record<string, unknown>
-  result?: unknown
+function toChatMessages(messages: readonly ThreadMessage[]): ChatMessage[] {
+  return messages.flatMap((message) => {
+    if (message.role !== 'user' && message.role !== 'assistant') return []
+    const content = message.content.map((part) => (part.type === 'text' ? part.text : '')).join('')
+    return content ? [{ role: message.role, content }] : []
+  })
 }
 
-export interface AgentMessage {
-  id: string
-  role: AgentMessageRole
-  content: string
-  toolCalls?: AgentToolCall[]
-}
+const agentAdapter: ChatModelAdapter = {
+  async *run({ messages, abortSignal, unstable_threadId }) {
+    let text = ''
+    let reasoning = ''
+    const request = {
+      thread_id: unstable_threadId ?? null,
+      messages: toChatMessages(messages).slice(-MAX_HISTORY)
+    }
 
-export type AgentStreamStatus = 'idle' | 'streaming' | 'error'
+    for await (const delta of streamChat(request, abortSignal)) {
+      if (delta.type === 'reasoning') reasoning += delta.content
+      else text += delta.content
+      yield {
+        content: [
+          ...(reasoning ? [{ type: 'reasoning' as const, text: reasoning }] : []),
+          ...(text ? [{ type: 'text' as const, text }] : [])
+        ]
+      }
+    }
 
-export interface UseAgentStreamOptions {
-  /** 会话 ID，对应后端 LangGraph 的 thread_id */
-  threadId: string
-}
-
-export interface UseAgentStreamResult {
-  messages: AgentMessage[]
-  status: AgentStreamStatus
-  error: Error | null
-  /** 发送一条用户消息并开始接收流式回复 */
-  send: (content: string) => Promise<void>
-  /** 中途取消当前流式回复 */
-  stop: () => void
-}
-
-export function useAgentStream(options: UseAgentStreamOptions): UseAgentStreamResult {
-  // TODO: 用 api/stream.ts 的 postStream 调用后端 SSE 接口
-  // TODO: 按事件类型（token、工具调用开始/结束、中断审批、错误）更新 messages
-  // TODO: 用 AbortController 实现 stop()
-  // TODO: 组件卸载或切换 threadId 时取消未完成的请求
-  void options
-
-  return {
-    messages: [],
-    status: 'idle',
-    error: null,
-    send: async () => {
-      // TODO
-    },
-    stop: () => {
-      // TODO
+    if (!text && !reasoning && !abortSignal.aborted) {
+      throw new Error('模型没有返回内容，请重试')
     }
   }
+}
+
+const threadStorage = createLocalStorageAdapter({
+  prefix: 'agent-now',
+  storage: {
+    getItem: async (key) => localStorage.getItem(key),
+    setItem: async (key, value) => localStorage.setItem(key, value),
+    removeItem: async (key) => localStorage.removeItem(key)
+  },
+  titleGenerator: createSimpleTitleAdapter()
+})
+
+function useThreadRuntime(): AssistantRuntime {
+  return useLocalRuntime(agentAdapter)
+}
+
+export function useAgentStream(): AssistantRuntime {
+  return useRemoteThreadListRuntime({ adapter: threadStorage, runtimeHook: useThreadRuntime })
 }

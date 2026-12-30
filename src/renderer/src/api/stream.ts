@@ -30,6 +30,19 @@ export class StreamHttpError extends Error {
   }
 }
 
+/** 读取 FastAPI 错误响应里的 detail 文本 */
+async function readErrorDetail(response: Response): Promise<string | undefined> {
+  try {
+    const body: unknown = await response.json()
+    if (body && typeof body === 'object' && 'detail' in body && typeof body.detail === 'string') {
+      return body.detail
+    }
+  } catch {
+    // 响应体不是合法 JSON 时使用默认错误信息
+  }
+  return undefined
+}
+
 /**
  * SSE POST 请求封装（基于 @microsoft/fetch-event-source）。
  *
@@ -59,9 +72,12 @@ export async function postStream<TBody = unknown>(options: StreamOptions<TBody>)
       async onopen(response) {
         const contentType = response.headers.get('content-type') ?? ''
         if (!response.ok || !contentType.includes('text/event-stream')) {
+          const detail = contentType.includes('application/json')
+            ? await readErrorDetail(response)
+            : undefined
           throw new StreamHttpError(
             response.status,
-            `流式请求失败：HTTP ${response.status}，content-type=${contentType || '(空)'}`
+            detail ?? `流式请求失败：HTTP ${response.status}，content-type=${contentType || '(空)'}`
           )
         }
         await onOpen?.(response)

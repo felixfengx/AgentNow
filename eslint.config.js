@@ -25,5 +25,13 @@ export default defineConfig([
     files: ['src/renderer/src/components/ui/**/*.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' }
   },
+  {
+    // assistant-ui 组件库的源码会同时导出辅助函数
+    files: ['src/renderer/src/components/chat/assistant-ui/**/*.tsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+      'no-empty': ['error', { allowEmptyCatch: true }]
+    }
+  },
   prettier
 ])

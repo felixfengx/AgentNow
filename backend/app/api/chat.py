@@ -1,0 +1,48 @@
+"""聊天流式接口：SSE 推送 token / reasoning / error / done 事件。"""
+
+import json
+import logging
+from collections.abc import AsyncIterator
+
+from fastapi import APIRouter, HTTPException
+from langgraph.graph.state import CompiledStateGraph
+from sse_starlette.sse import EventSourceResponse
+
+from app.agent.graph import MissingApiKeyError, get_agent
+from app.agent.streaming import ChatTurn, stream_chat
+from app.api.schemas import ChatRequest
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/chat", tags=["chat"])
+
+
+def _event(name: str, payload: dict[str, str]) -> dict[str, str]:
+    return {"event": name, "data": json.dumps(payload, ensure_ascii=False)}
+
+
+async def _chat_events(
+    agent: CompiledStateGraph, request: ChatRequest
+) -> AsyncIterator[dict[str, str]]:
+    turns = [ChatTurn(role=m.role, content=m.content) for m in request.messages]
+    try:
+        async for event in stream_chat(agent, turns, request.thread_id):
+            yield _event(event.type, {"content": event.content})
+    except Exception:
+        logger.exception("chat stream failed")
+        yield _event("error", {"message": "模型调用失败，请检查网络和模型配置后重试"})
+        return
+    yield _event("done", {})
+
+
+@router.post(
+    "/stream",
+    response_class=EventSourceResponse,
+    responses={200: {"content": {"text/event-stream": {}}}},
+)
+async def chat_stream(request: ChatRequest) -> EventSourceResponse:
+    try:
+        agent = get_agent()
+    except MissingApiKeyError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return EventSourceResponse(_chat_events(agent, request))
