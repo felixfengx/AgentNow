@@ -13,7 +13,7 @@ LOCAL_ORIGIN_REGEX = r"^(https?://(127\.0\.0\.1|localhost)(:\d+)?|null|file://.*
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="logi-agent backend", version=__version__)
+    app = FastAPI(title="AgentNow backend", version=__version__)
 
     app.add_middleware(
         CORSMiddleware,

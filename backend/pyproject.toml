@@ -1,7 +1,7 @@
 [project]
-name = "logi-agent-backend"
+name = "agent-now-backend"
 version = "0.1.0"
-description = "logi-agent 后端：FastAPI + LangChain"
+description = "AgentNow 后端：FastAPI + LangChain"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.170.2",

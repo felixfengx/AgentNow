@@ -44,7 +44,7 @@ function App(): React.JSX.Element {
     <main className="flex min-h-screen items-center justify-center bg-muted/40 p-6">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl">logi-agent</CardTitle>
+          <CardTitle className="text-2xl">AgentNow</CardTitle>
           <CardDescription>桌面 Agent 客户端 · 项目初始化完成</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-between">

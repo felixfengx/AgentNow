@@ -5,7 +5,7 @@ export const DEFAULT_BACKEND_URL = 'http://127.0.0.1:8765'
 
 /** 后端地址：优先取 preload 通过 contextBridge 暴露的 backendUrl */
 export function getBackendUrl(): string {
-  return window.logiAgent?.backendUrl ?? DEFAULT_BACKEND_URL
+  return window.agentNow?.backendUrl ?? DEFAULT_BACKEND_URL
 }
 
 /** 统一的错误结构，业务代码只需要处理这一种错误 */

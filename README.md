@@ -1,4 +1,4 @@
-# logi-agent
+# AgentNow
 
 桌面 Agent 客户端的初始化脚手架。前后端放在同一个仓库：
 
@@ -11,7 +11,7 @@
 ## 项目结构
 
 ```
-logi-agent/
+AgentNow/
 ├─ package.json              # 前端依赖与脚本（packageManager: pnpm@12.4.1）
 ├─ pnpm-workspace.yaml       # pnpm 配置：放行 electron / esbuild 的安装脚本
 ├─ electron.vite.config.ts   # electron-vite 配置（React、Tailwind、@ 别名）
@@ -91,7 +91,7 @@ logi-agent/
 ## 首次安装（Windows PowerShell）
 
 ```powershell
-cd D:\code\logi-agent
+cd D:\personCode\AgentNow
 pnpm install
 
 cd backend

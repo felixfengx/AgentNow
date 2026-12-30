@@ -7,11 +7,11 @@ const api = {
   backendUrl
 } as const
 
-export type LogiAgentApi = typeof api
+export type AgentNowApi = typeof api
 
 if (process.contextIsolated) {
-  contextBridge.exposeInMainWorld('logiAgent', api)
+  contextBridge.exposeInMainWorld('agentNow', api)
 } else {
   // 兜底：未开启 contextIsolation 时直接挂到 window
-  ;(window as unknown as { logiAgent: LogiAgentApi }).logiAgent = api
+  ;(window as unknown as { agentNow: AgentNowApi }).agentNow = api
 }

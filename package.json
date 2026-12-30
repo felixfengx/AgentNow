@@ -1,7 +1,7 @@
 {
-  "name": "logi-agent",
+  "name": "agent-now",
   "version": "0.1.0",
-  "description": "logi-agent 桌面 Agent 客户端（Electron + React + FastAPI + LangChain）",
+  "description": "AgentNow 桌面 Agent 客户端（Electron + React + FastAPI + LangChain）",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",

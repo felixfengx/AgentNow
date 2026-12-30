@@ -1,6 +1,6 @@
 # backend
 
-logi-agent 的 Python 后端（FastAPI + LangChain，uv 管理）。
+AgentNow 的 Python 后端（FastAPI + LangChain，uv 管理）。
 
 ## 分层职责
 

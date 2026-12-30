@@ -1,3 +1,3 @@
-"""logi-agent 后端应用包。"""
+"""AgentNow 后端应用包。"""
 
 __version__ = "0.1.0"
