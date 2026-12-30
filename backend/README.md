@@ -26,6 +26,21 @@ uv run pytest
 uv run ruff check .
 ```
 
-聊天接口：`POST /api/chat/stream`，请求体为 `{"thread_id": "...", "messages": [{"role": "user", "content": "..."}]}`，以 SSE 返回 `token`、`reasoning`、`error`、`done` 事件。
+聊天接口：`POST /api/chat/stream`，请求体为 `{"thread_id": "...", "messages": [{"role": "user", "content": "..."}]}`，以 SSE 返回 `token`、`reasoning`、`tool`、`error`、`done` 事件。
+
+运单查询：`POST /api/waybills/query`。业务网关接口是 `POST /app/api/deliveryNote/listByPage`，请求字段如下。用户提问中的对应信息会映射到这些参数；发货地、收货地会转成 6 位行政区划代码后再传给业务接口。
+
+| 字段 | 说明 |
+| --- | --- |
+| `transportStatus` | 运输状态：1 待提货/待装运，2 待签收/已装运，3 已到达，4 已签收；空表示不限 |
+| `selectCode` | 装车单号或运单号 |
+| `payStatus` | 结算状态：1 未结款，2 部分结款，3 已结款，4 物流商结算 |
+| `sendAddress` / `receiveAddress` | 发货地、收货地，传 6 位行政区划代码 |
+| `relationPerson` | 关联联系人 |
+| `vehicleId` | 车辆 ID |
+| `loadTime` / `unloadTime` | 装货、卸货日期 |
+| `loadTimePlan` / `unloadTimePlan` | 计划装货、计划卸货日期 |
+| `busiAuditStatus` | 业务审核状态：0 待审核，1 审核通过，2 审核不通过 |
+| `pageIndex` / `pageSize` | 分页，页码从 1 开始 |
 
 接口文档：启动后打开 http://127.0.0.1:8765/docs

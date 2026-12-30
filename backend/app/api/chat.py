@@ -43,9 +43,9 @@ async def _chat_events(
     yield _event("done", {})
 
 
-async def _waybill_keyword_events() -> AsyncIterator[dict[str, str]]:
+async def _waybill_keyword_events(user_question: str) -> AsyncIterator[dict[str, str]]:
     try:
-        async for event in stream_waybill_keyword_query():
+        async for event in stream_waybill_keyword_query(user_question):
             yield _event(event.type, _sse_payload(event.type, event.content, event.payload))
     except Exception:
         logger.exception("waybill keyword query failed")
@@ -61,7 +61,7 @@ async def _waybill_keyword_events() -> AsyncIterator[dict[str, str]]:
 )
 async def chat_stream(request: ChatRequest) -> EventSourceResponse:
     if contains_waybill_keyword(request.messages[-1].content):
-        return EventSourceResponse(_waybill_keyword_events())
+        return EventSourceResponse(_waybill_keyword_events(request.messages[-1].content))
     try:
         agent = get_agent()
     except MissingApiKeyError as exc:

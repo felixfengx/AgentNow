@@ -129,3 +129,86 @@ def test_chat_stream_waybill_keyword_returns_cards(monkeypatch: pytest.MonkeyPat
     tool_events = [data for name, data in events if name == "tool"]
     assert tool_events[0]["result"]["status"] == "ok"
     assert tool_events[0]["result"]["items"][0]["loading_order_no"] == "Z1"
+
+
+def test_chat_stream_waybill_keyword_maps_question_filters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services import waybill as waybill_service
+    from app.services.session_store import BizSession, save_session
+
+    save_session(BizSession(access_token="token", user_id="u1", phone="15522687531"))
+    captured: dict[str, object] = {}
+
+    def _capture(_token: str, body: dict[str, object]) -> dict[str, object]:
+        captured.update(body)
+        return {
+            "totalCount": 1,
+            "currentPage": 1,
+            "totalPage": 1,
+            "objList": [
+                {
+                    "waybillId": "wb-1",
+                    "loadingOrderNo": "Z1",
+                    "logisticsName": "测试物流",
+                    "payStatusName": "结算",
+                    "auditStatusName": "待审核",
+                    "deliveryNoteList": [],
+                }
+            ],
+        }
+
+    monkeypatch.setattr(waybill_service, "list_delivery_notes", _capture)
+    response = client.post(
+        "/api/chat/stream",
+        json={"messages": [{"role": "user", "content": "查询运单 从郑州到磁县的已签收运单"}]},
+    )
+    events = _parse_sse(response.text)
+    tool_events = [data for name, data in events if name == "tool"]
+    assert tool_events[0]["result"]["status"] == "ok"
+    assert captured["transportStatus"] == 4
+    assert captured["sendAddress"] == "410100"
+    assert captured["receiveAddress"] == "130427"
+    assert tool_events[0]["result"]["query"]["send_address"] == "410100"
+
+
+def test_chat_stream_signed_waybill_sentence_triggers_popup_query(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services import waybill as waybill_service
+    from app.services.session_store import BizSession, save_session
+
+    save_session(BizSession(access_token="token", user_id="u1", phone="15522687531"))
+    captured: dict[str, object] = {}
+
+    def _capture(_token: str, body: dict[str, object]) -> dict[str, object]:
+        captured.update(body)
+        return {
+            "totalCount": 2,
+            "currentPage": 1,
+            "totalPage": 1,
+            "objList": [
+                {
+                    "waybillId": "wb-1",
+                    "loadingOrderNo": "Z1",
+                    "logisticsName": "测试物流",
+                    "payStatusName": "结算",
+                    "auditStatusName": "待审核",
+                    "deliveryNoteList": [],
+                }
+            ],
+        }
+
+    monkeypatch.setattr(waybill_service, "list_delivery_notes", _capture)
+    response = client.post(
+        "/api/chat/stream",
+        json={"messages": [{"role": "user", "content": "查询已签收运单"}]},
+    )
+    events = _parse_sse(response.text)
+    tool_events = [data for name, data in events if name == "tool"]
+    assert tool_events
+    assert tool_events[0]["name"] == "query_waybills"
+    assert tool_events[0]["result"]["status"] == "ok"
+    assert captured["transportStatus"] == 4
+    text = "".join(data["content"] for name, data in events if name == "token")
+    assert "弹窗" in text

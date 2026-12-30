@@ -85,9 +85,9 @@ def waybill_summary(result: WaybillQueryResult) -> str:
     return f"{result.message}。可在弹窗中左右切换查看运单卡片。"
 
 
-async def stream_waybill_keyword_query() -> AsyncIterator[StreamEvent]:
+async def stream_waybill_keyword_query(user_question: str = "") -> AsyncIterator[StreamEvent]:
     """用户触发“查询运单”关键词时，直接查业务接口，不依赖模型是否发起工具调用。"""
-    result = query_waybills()
+    result = query_waybills(user_question=user_question)
     yield StreamEvent(
         "tool",
         payload={

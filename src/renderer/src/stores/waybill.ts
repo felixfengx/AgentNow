@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { WaybillQueryResponse } from '@/api/waybills'
+import type { WaybillQueryRequest, WaybillQueryResponse } from '@/api/waybills'
 
 interface WaybillUiState {
   loginOpen: boolean
@@ -7,12 +7,14 @@ interface WaybillUiState {
   querying: boolean
   error: string | null
   result: WaybillQueryResponse | null
+  lastQuery: Partial<WaybillQueryRequest>
   openLogin: () => void
   closeLogin: () => void
   showResult: (result: WaybillQueryResponse) => void
   closeResult: () => void
   setQuerying: (querying: boolean) => void
   setError: (error: string | null) => void
+  setLastQuery: (query: Partial<WaybillQueryRequest>) => void
 }
 
 export const useWaybillStore = create<WaybillUiState>((set) => ({
@@ -21,17 +23,44 @@ export const useWaybillStore = create<WaybillUiState>((set) => ({
   querying: false,
   error: null,
   result: null,
+  lastQuery: {},
   openLogin: () => set({ loginOpen: true, error: null }),
   closeLogin: () => set({ loginOpen: false }),
   showResult: (result) => set({ result, resultOpen: true, loginOpen: false, error: null }),
   closeResult: () => set({ resultOpen: false }),
   setQuerying: (querying) => set({ querying }),
-  setError: (error) => set({ error })
+  setError: (error) => set({ error }),
+  setLastQuery: (lastQuery) => set({ lastQuery })
 }))
 
-export function handleWaybillToolResult(toolName: string, result: unknown): void {
-  if (toolName !== 'query_waybills' || !result || typeof result !== 'object') return
+function rememberQuery(payload: WaybillQueryResponse): void {
+  if (payload.query) {
+    useWaybillStore.getState().setLastQuery(payload.query)
+  }
+}
+
+function parseWaybillToolResult(result: unknown): WaybillQueryResponse | null {
+  if (!result) return null
+  if (typeof result === 'string') {
+    try {
+      return parseWaybillToolResult(JSON.parse(result) as unknown)
+    } catch {
+      return null
+    }
+  }
+  if (typeof result !== 'object') return null
   const payload = result as WaybillQueryResponse
+  if (payload.status === 'ok' || payload.status === 'need_login' || payload.status === 'error') {
+    return payload
+  }
+  return null
+}
+
+export function handleWaybillToolResult(toolName: string, result: unknown): void {
+  if (toolName !== 'query_waybills') return
+  const payload = parseWaybillToolResult(result)
+  if (!payload) return
+  rememberQuery(payload)
   if (payload.status === 'need_login') {
     useWaybillStore.getState().openLogin()
     return

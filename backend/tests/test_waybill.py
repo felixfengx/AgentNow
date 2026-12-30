@@ -47,11 +47,16 @@ SAMPLE_PAGE = {
 
 
 def test_query_requires_login() -> None:
-    response = client.post("/api/waybills/query", json={})
+    response = client.post(
+        "/api/waybills/query",
+        json={"user_question": "查询运单 从郑州到邯郸"},
+    )
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "need_login"
     assert data["items"] == []
+    assert data["query"]["send_address"] == "410100"
+    assert data["query"]["receive_address"] == "130400"
 
 
 def test_query_maps_cards(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -68,6 +73,39 @@ def test_query_maps_cards(monkeypatch: pytest.MonkeyPatch) -> None:
     assert note["vehicle_plate"] == "鲁FAA321"
     assert note["send_contact_mobile"] == "155****1111"
     assert "15500001111" not in response.text
+    assert data["query"]["transport_status"] == 1
+
+
+def test_query_forwards_full_filters(monkeypatch: pytest.MonkeyPatch) -> None:
+    save_session(BizSession(access_token="token", user_id="u1", phone="15522687531"))
+    captured: dict[str, object] = {}
+
+    def _capture(_token: str, body: dict[str, object]) -> dict[str, object]:
+        captured.update(body)
+        return SAMPLE_PAGE
+
+    monkeypatch.setattr(waybill, "list_delivery_notes", _capture)
+    response = client.post(
+        "/api/waybills/query",
+        json={
+            "user_question": "查询运单 从郑州到邯郸的已签收运单",
+            "select_code": "Z2026122900004",
+            "pay_status": 4,
+            "relation_person": "张三",
+            "page_size": 20,
+        },
+    )
+    assert response.status_code == 200
+    assert captured["transportStatus"] == 4
+    assert captured["selectCode"] == "Z2026122900004"
+    assert captured["payStatus"] == 4
+    assert captured["sendAddress"] == "410100"
+    assert captured["receiveAddress"] == "130400"
+    assert captured["relationPerson"] == "张三"
+    assert captured["pageSize"] == 20
+    assert captured["pageIndex"] == 1
+    assert "loadTime" in captured
+    assert "busiAuditStatus" in captured
 
 
 def test_query_clears_session_when_token_invalid(monkeypatch: pytest.MonkeyPatch) -> None:

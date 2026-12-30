@@ -1,5 +1,6 @@
 """运单查询：登录校验、调用业务接口，并整理成前端卡片所需结构。"""
 
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -7,8 +8,21 @@ from pydantic import BaseModel, Field
 from app.clients.wt4pl import Wt4plAuthError, Wt4plError, list_delivery_notes
 from app.services.auth import require_access_token
 from app.services.session_store import clear_session, mask_phone
+from app.services.waybill_query import (
+    WaybillQueryParams,
+    merge_waybill_query,
+    normalize_waybill_query,
+    parse_waybill_query,
+)
 
-WAYBILL_QUERY_KEYWORD = "查询运单"
+WAYBILL_QUERY_PATTERNS = (
+    re.compile(r"查询.{0,40}运单"),
+    re.compile(r"查看.{0,30}运单"),
+    re.compile(r"查一?下.{0,30}运单"),
+    re.compile(r"帮我查.{0,30}运单"),
+    re.compile(r"运单查询"),
+    re.compile(r"查运单"),
+)
 
 
 class DeliveryNoteCard(BaseModel):
@@ -45,10 +59,15 @@ class WaybillQueryResult(BaseModel):
     current_page: int = 1
     total_page: int = 0
     items: list[WaybillCard] = Field(default_factory=list)
+    query: WaybillQueryParams = Field(default_factory=WaybillQueryParams)
 
 
 def contains_waybill_keyword(text: str) -> bool:
-    return WAYBILL_QUERY_KEYWORD in text
+    """匹配“查询运单”“查询已签收运单”等同类问句，命中后直接查接口并弹窗。"""
+    compact = re.sub(r"\s+", "", text or "")
+    if not compact:
+        return False
+    return any(pattern.search(compact) for pattern in WAYBILL_QUERY_PATTERNS)
 
 
 def _join_address(region: Any, street: Any) -> str:
@@ -92,38 +111,54 @@ def _map_waybill(raw: dict[str, Any]) -> WaybillCard:
     )
 
 
-def query_waybills(
+def build_waybill_query(
+    params: WaybillQueryParams | None = None,
     *,
-    page_index: int = 1,
-    page_size: int = 10,
-    transport_status: int = 1,
-    send_address: str = "",
-    receive_address: str = "",
+    user_question: str = "",
+    overrides: dict[str, Any] | None = None,
+) -> WaybillQueryParams:
+    query = parse_waybill_query(user_question, params or WaybillQueryParams())
+    if overrides:
+        query = merge_waybill_query(query, overrides)
+    return normalize_waybill_query(query)
+
+
+def query_waybills(
+    params: WaybillQueryParams | None = None,
+    *,
+    user_question: str = "",
+    overrides: dict[str, Any] | None = None,
 ) -> WaybillQueryResult:
+    query = build_waybill_query(params, user_question=user_question, overrides=overrides)
     try:
         token = require_access_token()
     except PermissionError:
-        return WaybillQueryResult(status="need_login", message="请先登录后再查询运单")
+        return WaybillQueryResult(
+            status="need_login",
+            message="请先登录后再查询运单",
+            query=query,
+        )
 
     try:
-        data = list_delivery_notes(
-            token,
-            page_index=page_index,
-            page_size=page_size,
-            transport_status=transport_status,
-            send_address=send_address,
-            receive_address=receive_address,
-        )
+        data = list_delivery_notes(token, query.to_gateway_body())
     except Wt4plAuthError:
         clear_session()
-        return WaybillQueryResult(status="need_login", message="登录已失效，请重新登录后再查询运单")
+        return WaybillQueryResult(
+            status="need_login",
+            message="登录已失效，请重新登录后再查询运单",
+            query=query,
+        )
     except Wt4plError as exc:
-        return WaybillQueryResult(status="error", message=str(exc) or "运单查询失败")
+        return WaybillQueryResult(
+            status="error",
+            message=str(exc) or "运单查询失败",
+            query=query,
+        )
 
     raw_items = data.get("objList") or []
     items = [_map_waybill(item) for item in raw_items if isinstance(item, dict)]
     total_count = int(data.get("totalCount") or len(items))
-    current_page = int(data.get("currentPage") or page_index)
+    current_page = int(data.get("currentPage") or query.page_index)
     total_page = int(data.get("totalPage") or 0)
     if not items:
         message = "没有查询到符合条件的运单"
@@ -136,4 +171,5 @@ def query_waybills(
         current_page=current_page,
         total_page=total_page,
         items=items,
+        query=query,
     )

@@ -30,7 +30,10 @@ export function useWaybillQuery(): {
     setQuerying(true)
     setError(null)
     try {
-      const result = await queryWaybills()
+      const result = await queryWaybills(useWaybillStore.getState().lastQuery)
+      if (result.query) {
+        useWaybillStore.getState().setLastQuery(result.query)
+      }
       if (result.status === 'need_login') {
         openLogin()
         return

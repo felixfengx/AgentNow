@@ -4,17 +4,17 @@ from fastapi import APIRouter
 
 from app.api.schemas import WaybillQueryRequest, WaybillQueryResponse
 from app.services.waybill import query_waybills
+from app.services.waybill_query import WaybillQueryParams
 
 router = APIRouter(prefix="/waybills", tags=["waybills"])
 
 
 @router.post("/query", response_model=WaybillQueryResponse)
 def query_waybill_page(request: WaybillQueryRequest) -> WaybillQueryResponse:
+    payload = request.model_dump()
+    user_question = str(payload.pop("user_question", "") or "")
     result = query_waybills(
-        page_index=request.page_index,
-        page_size=request.page_size,
-        transport_status=request.transport_status,
-        send_address=request.send_address,
-        receive_address=request.receive_address,
+        WaybillQueryParams.model_validate(payload),
+        user_question=user_question,
     )
     return WaybillQueryResponse.model_validate(result.model_dump())

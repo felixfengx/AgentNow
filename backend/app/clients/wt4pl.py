@@ -72,23 +72,8 @@ def login_with_sms(phone: str, message_code: str) -> dict[str, Any]:
     return _ensure_success(_parse_payload(response))
 
 
-def list_delivery_notes(
-    access_token: str,
-    *,
-    page_index: int = 1,
-    page_size: int = 10,
-    transport_status: int = 1,
-    send_address: str = "",
-    receive_address: str = "",
-) -> dict[str, Any]:
-    """分页查询运单列表。"""
-    body = {
-        "pageIndex": page_index,
-        "pageSize": page_size,
-        "transportStatus": transport_status,
-        "sendAddress": send_address,
-        "receiveAddress": receive_address,
-    }
+def list_delivery_notes(access_token: str, body: dict[str, Any]) -> dict[str, Any]:
+    """分页查询运单列表。body 使用业务网关字段名。"""
     headers = {"Authorization": f"Bearer {access_token}"}
     try:
         response = httpx.post(

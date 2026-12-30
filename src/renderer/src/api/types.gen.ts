@@ -283,33 +283,177 @@ export interface components {
             /** Delivery Notes */
             delivery_notes?: components["schemas"]["DeliveryNoteCard"][];
         };
-        /** WaybillQueryRequest */
-        WaybillQueryRequest: {
-            /**
-             * Page Index
-             * @default 1
-             */
-            page_index: number;
-            /**
-             * Page Size
-             * @default 10
-             */
-            page_size: number;
+        /**
+         * WaybillQueryParams
+         * @description 对应 POST /app/api/deliveryNote/listByPage 的请求体。
+         */
+        WaybillQueryParams: {
             /**
              * Transport Status
+             * @description 运输状态：1-待提货/待装运，2-待签收/已装运，3-已到达，4-已签收；空表示不限
              * @default 1
              */
-            transport_status: number;
+            transport_status: number | null;
+            /**
+             * Select Code
+             * @description 装车单号或运单号
+             * @default
+             */
+            select_code: string;
+            /**
+             * Pay Status
+             * @description 结算状态：1-未结款，2-部分结款，3-已结款，4-物流商结算
+             */
+            pay_status?: number | null;
             /**
              * Send Address
+             * @description 发货地，传 6 位行政区划代码
              * @default
              */
             send_address: string;
             /**
              * Receive Address
+             * @description 收货地，传 6 位行政区划代码
              * @default
              */
             receive_address: string;
+            /**
+             * Relation Person
+             * @description 关联联系人
+             * @default
+             */
+            relation_person: string;
+            /**
+             * Vehicle Id
+             * @description 车辆 ID
+             */
+            vehicle_id?: string | null;
+            /**
+             * Load Time
+             * @description 装货日期，YYYY-MM-DD
+             */
+            load_time?: string | null;
+            /**
+             * Unload Time
+             * @description 卸货日期，YYYY-MM-DD
+             */
+            unload_time?: string | null;
+            /**
+             * Load Time Plan
+             * @description 计划装货日期，YYYY-MM-DD
+             */
+            load_time_plan?: string | null;
+            /**
+             * Unload Time Plan
+             * @description 计划卸货日期，YYYY-MM-DD
+             */
+            unload_time_plan?: string | null;
+            /**
+             * Busi Audit Status
+             * @description 业务审核状态：0-待审核，1-审核通过，2-审核不通过
+             */
+            busi_audit_status?: number | null;
+            /**
+             * Page Index
+             * @description 页码，从 1 开始
+             * @default 1
+             */
+            page_index: number;
+            /**
+             * Page Size
+             * @description 每页条数
+             * @default 10
+             */
+            page_size: number;
+        };
+        /**
+         * WaybillQueryRequest
+         * @description 运单分页查询入参，字段对齐业务接口 /app/api/deliveryNote/listByPage。
+         */
+        WaybillQueryRequest: {
+            /**
+             * User Question
+             * @description 用户原话，服务会从中提取筛选条件
+             * @default
+             */
+            user_question: string;
+            /**
+             * Page Index
+             * @description 页码，从 1 开始
+             * @default 1
+             */
+            page_index: number;
+            /**
+             * Page Size
+             * @description 每页条数
+             * @default 10
+             */
+            page_size: number;
+            /**
+             * Transport Status
+             * @description 运输状态：1-待提货/待装运，2-待签收/已装运，3-已到达，4-已签收；空表示不限
+             * @default 1
+             */
+            transport_status: number | null;
+            /**
+             * Select Code
+             * @description 装车单号或运单号
+             * @default
+             */
+            select_code: string;
+            /**
+             * Pay Status
+             * @description 结算状态：1-未结款，2-部分结款，3-已结款，4-物流商结算
+             */
+            pay_status?: number | null;
+            /**
+             * Send Address
+             * @description 发货地，地名或 6 位行政区划代码
+             * @default
+             */
+            send_address: string;
+            /**
+             * Receive Address
+             * @description 收货地，地名或 6 位行政区划代码
+             * @default
+             */
+            receive_address: string;
+            /**
+             * Relation Person
+             * @description 关联联系人
+             * @default
+             */
+            relation_person: string;
+            /**
+             * Vehicle Id
+             * @description 车辆 ID
+             */
+            vehicle_id?: string | null;
+            /**
+             * Load Time
+             * @description 装货日期，YYYY-MM-DD
+             */
+            load_time?: string | null;
+            /**
+             * Unload Time
+             * @description 卸货日期，YYYY-MM-DD
+             */
+            unload_time?: string | null;
+            /**
+             * Load Time Plan
+             * @description 计划装货日期，YYYY-MM-DD
+             */
+            load_time_plan?: string | null;
+            /**
+             * Unload Time Plan
+             * @description 计划卸货日期，YYYY-MM-DD
+             */
+            unload_time_plan?: string | null;
+            /**
+             * Busi Audit Status
+             * @description 业务审核状态：0-待审核，1-审核通过，2-审核不通过
+             */
+            busi_audit_status?: number | null;
         };
         /**
          * WaybillQueryResponse
@@ -343,6 +487,7 @@ export interface components {
             total_page: number;
             /** Items */
             items?: components["schemas"]["WaybillCard"][];
+            query?: components["schemas"]["WaybillQueryParams"];
         };
     };
     responses: never;
