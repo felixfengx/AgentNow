@@ -26,4 +26,6 @@ uv run pytest
 uv run ruff check .
 ```
 
+聊天接口：`POST /api/chat/stream`，请求体为 `{"thread_id": "...", "messages": [{"role": "user", "content": "..."}]}`，以 SSE 返回 `token`、`reasoning`、`error`、`done` 事件。
+
 接口文档：启动后打开 http://127.0.0.1:8765/docs

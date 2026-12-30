@@ -157,3 +157,10 @@
 @custom-variant data-open (&:where([data-state="open"], [data-open]:not([data-open="false"])));
 
 @custom-variant data-closed (&:where([data-state="closed"], [data-closed]:not([data-closed="false"])));
+
+/* 深色模式下主题色文字提亮，保证可读性 */
+@layer utilities {
+  .dark .text-primary:not(:hover) {
+    color: #6aabf0;
+  }
+}

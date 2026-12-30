@@ -55,7 +55,11 @@ function Welcome(): React.JSX.Element {
   )
 }
 
-const THREAD_COMPONENTS: ThreadComponents = { Welcome }
+function ComposerHint(): React.JSX.Element {
+  return <span className="ps-2 text-xs text-muted-foreground">Shift + Enter 换行</span>
+}
+
+const THREAD_COMPONENTS: ThreadComponents = { Welcome, ComposerExtra: ComposerHint }
 
 function ThemeToggle(): React.JSX.Element {
   const theme = useAppStore((s) => s.theme)

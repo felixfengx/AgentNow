@@ -15,6 +15,9 @@ import {
 } from '@assistant-ui/react'
 import { streamChat, type ChatMessage } from '@/api/chat'
 
+// 与后端 ChatRequest 的消息条数上限保持一致
+const MAX_HISTORY = 200
+
 function toChatMessages(messages: readonly ThreadMessage[]): ChatMessage[] {
   return messages.flatMap((message) => {
     if (message.role !== 'user' && message.role !== 'assistant') return []
@@ -27,7 +30,10 @@ const agentAdapter: ChatModelAdapter = {
   async *run({ messages, abortSignal, unstable_threadId }) {
     let text = ''
     let reasoning = ''
-    const request = { thread_id: unstable_threadId ?? null, messages: toChatMessages(messages) }
+    const request = {
+      thread_id: unstable_threadId ?? null,
+      messages: toChatMessages(messages).slice(-MAX_HISTORY)
+    }
 
     for await (const delta of streamChat(request, abortSignal)) {
       if (delta.type === 'reasoning') reasoning += delta.content
