@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api import api_router
+from app.config import apply_langsmith_env
 
 # 只放行本机来源：
 # - 开发时渲染进程由 electron-vite 提供，来源是 http://localhost:<port> 或 http://127.0.0.1:<port>
@@ -13,6 +14,7 @@ LOCAL_ORIGIN_REGEX = r"^(https?://(127\.0\.0\.1|localhost)(:\d+)?|null|file://.*
 
 
 def create_app() -> FastAPI:
+    apply_langsmith_env()
     app = FastAPI(title="AgentNow backend", version=__version__)
 
     app.add_middleware(

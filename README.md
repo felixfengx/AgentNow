@@ -103,6 +103,8 @@ cd ..
 
 `XAI_API_KEY` 如果已经设置在用户级环境变量里，后端会直接读到，不需要再写进文件。需要覆盖其他配置时，把 `backend/.env.example` 复制成 `backend/.env` 再修改。系统环境变量的优先级高于 `.env`。
 
+LangSmith 追踪同样只从环境变量读取。在 `backend/.env` 设置 `LANGSMITH_TRACING=true`、`LANGSMITH_API_KEY`、`LANGSMITH_AGENT_ID` 和 `LANGSMITH_AGENT_ENVIRONMENT` 后，LangChain 调用会自动上报到对应 Agent 的环境。账号不在默认 GCP US 时还要设置 `LANGSMITH_ENDPOINT`。追踪密钥不能注册 Agent，需要先在 LangSmith 里用相同 identifier 连接外部 Agent。
+
 ## 开发启动
 
 ```powershell

@@ -1,4 +1,8 @@
-import pytest
+import os
+
+os.environ["LANGSMITH_TRACING"] = "false"
+
+import pytest  # noqa: E402
 
 from app.services.session_store import clear_session
 

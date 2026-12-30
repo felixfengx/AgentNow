@@ -7,7 +7,7 @@ AgentNow 的 Python 后端（FastAPI + LangChain，uv 管理）。
 | 目录            | 职责                                                                        |
 | --------------- | --------------------------------------------------------------------------- |
 | `app/main.py`   | FastAPI 入口、CORS（只放行本机来源）、挂载路由                              |
-| `app/config.py` | pydantic-settings 读取配置（XAI_API_KEY、XAI_BASE_URL、MODEL_NAME、PORT）   |
+| `app/config.py` | pydantic-settings 读取配置（XAI_API_KEY、XAI_BASE_URL、MODEL_NAME、PORT、LANGSMITH_*） |
 | `app/api/`      | 接口层：只管 HTTP（收请求、校验、流式响应）                                 |
 | `app/agent/`    | Agent 层：只管模型、工具和中间件的组装（`tools/`、`middleware/`、`mcp.py`） |
 | `app/services/` | 业务层：真正的业务逻辑，可被 Agent 工具和普通接口复用                       |
