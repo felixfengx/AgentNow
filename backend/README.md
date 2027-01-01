@@ -7,7 +7,7 @@ AgentNow 的 Python 后端（FastAPI + LangChain，uv 管理）。
 | 目录            | 职责                                                                        |
 | --------------- | --------------------------------------------------------------------------- |
 | `app/main.py`   | FastAPI 入口、CORS（只放行本机来源）、挂载路由                              |
-| `app/config.py` | pydantic-settings 读取配置（XAI_API_KEY、XAI_BASE_URL、MODEL_NAME、PORT、LANGSMITH_*） |
+| `app/config.py` | pydantic-settings 读取配置（XAI_API_KEY、XAI_BASE_URL、MODEL_NAME、PORT、TAVILY_*、LANGSMITH_*） |
 | `app/api/`      | 接口层：只管 HTTP（收请求、校验、流式响应）                                 |
 | `app/agent/`    | Agent 层：只管模型、工具和中间件的组装（`tools/`、`middleware/`、`mcp.py`） |
 | `app/services/` | 业务层：真正的业务逻辑，可被 Agent 工具和普通接口复用                       |
@@ -27,6 +27,8 @@ uv run ruff check .
 ```
 
 聊天接口：`POST /api/chat/stream`，请求体为 `{"thread_id": "...", "messages": [{"role": "user", "content": "..."}]}`，以 SSE 返回 `token`、`reasoning`、`tool`、`error`、`done` 事件。查询运单时由模型按工具调用流程发起 `query_waybills`，工具结果会再交给模型分析。登录成功后的用户元信息保存在 `backend/.data/user_session.json`，该文件已被 git 忽略。
+
+搜索：当前模型名以 `grok` 开头时，绑定 Grok Responses API 的内置 `web_search`，由模型服务端执行。其他模型改为调用 `web_search` 工具，后端通过 Tavily 检索。`TAVILY_API_KEY` 只从环境变量或 `backend/.env` 读取。
 
 运单查询：`POST /api/waybills/query`。业务网关接口是 `POST /app/api/deliveryNote/listByPage`，请求字段如下。用户提问中的对应信息会映射到这些参数；发货地、收货地会转成 6 位行政区划代码后再传给业务接口。
 

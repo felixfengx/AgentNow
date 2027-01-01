@@ -37,6 +37,8 @@ export async function* streamChat(
     body: request,
     signal: controller.signal,
     onMessage: (event) => {
+      // sse-starlette 的心跳是注释行。fetch-event-source 仍会在空行处派发一条 data 为空的消息。
+      if (!event.data) return
       const data = JSON.parse(event.data) as {
         content?: string
         message?: string

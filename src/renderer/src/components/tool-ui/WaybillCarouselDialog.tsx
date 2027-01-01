@@ -28,9 +28,29 @@ function WaybillCarouselBody({
   }
 
   return (
-    <div className="space-y-4">
-      <WaybillCard item={current} index={index} total={items.length} />
-      <div className="flex items-center justify-between">
+    <div
+      className="flex min-h-0 flex-col gap-4"
+      onKeyDown={(event) => {
+        if (
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.target instanceof HTMLInputElement
+        )
+          return
+        if (event.key === 'ArrowLeft' && canPrev) {
+          event.preventDefault()
+          setIndex((value) => value - 1)
+        } else if (event.key === 'ArrowRight' && canNext) {
+          event.preventDefault()
+          setIndex((value) => value + 1)
+        }
+      }}
+    >
+      <div className="min-h-0 overflow-y-auto">
+        <WaybillCard item={current} index={index} total={items.length} />
+      </div>
+      <div className="flex shrink-0 items-center justify-between">
         <Button
           type="button"
           variant="outline"
@@ -38,9 +58,9 @@ function WaybillCarouselBody({
           disabled={!canPrev}
         >
           <ChevronLeftIcon />
-          上一张
+          上一条
         </Button>
-        <span className="text-sm text-muted-foreground">
+        <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
           {index + 1} / {items.length}
         </span>
         <Button
@@ -49,7 +69,7 @@ function WaybillCarouselBody({
           onClick={() => setIndex((value) => Math.min(items.length - 1, value + 1))}
           disabled={!canNext}
         >
-          下一张
+          下一条
           <ChevronRightIcon />
         </Button>
       </div>
@@ -65,11 +85,11 @@ export function WaybillCarouselDialog(): React.JSX.Element {
 
   return (
     <Dialog open={resultOpen} onOpenChange={(open) => !open && closeResult()}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="flex max-h-[85dvh] flex-col overflow-hidden sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>运单查询结果</DialogTitle>
           <DialogDescription>
-            {result?.message || '左右切换查看运单卡片'}
+            {result?.message || '使用上一条 / 下一条，或方向键切换运单'}
             {result?.total_count ? `（共 ${result.total_count} 条）` : ''}
           </DialogDescription>
         </DialogHeader>

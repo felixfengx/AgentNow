@@ -3,12 +3,13 @@ import type { WaybillQueryRequest, WaybillQueryResponse } from '@/api/waybills'
 
 interface WaybillUiState {
   loginOpen: boolean
+  loginIntent: 'query' | 'account'
   resultOpen: boolean
   querying: boolean
   error: string | null
   result: WaybillQueryResponse | null
   lastQuery: Partial<WaybillQueryRequest>
-  openLogin: () => void
+  openLogin: (intent?: 'query' | 'account') => void
   closeLogin: () => void
   showResult: (result: WaybillQueryResponse) => void
   closeResult: () => void
@@ -19,13 +20,14 @@ interface WaybillUiState {
 
 export const useWaybillStore = create<WaybillUiState>((set) => ({
   loginOpen: false,
+  loginIntent: 'query',
   resultOpen: false,
   querying: false,
   error: null,
   result: null,
   lastQuery: {},
-  openLogin: () => set({ loginOpen: true, error: null }),
-  closeLogin: () => set({ loginOpen: false }),
+  openLogin: (loginIntent = 'query') => set({ loginOpen: true, loginIntent, error: null }),
+  closeLogin: () => set({ loginOpen: false, error: null }),
   showResult: (result) => set({ result, resultOpen: true, loginOpen: false, error: null }),
   closeResult: () => set({ resultOpen: false }),
   setQuerying: (querying) => set({ querying }),

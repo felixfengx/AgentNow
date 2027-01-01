@@ -7,6 +7,7 @@ from app.services.waybill import contains_waybill_keyword
 SYSTEM_PROMPT = (
     "你是 AgentNow 的智能助手。默认使用用户提问的语言回答，回答准确、简洁、有条理。"
     "需要分点、表格或代码时使用 Markdown 排版。不确定的信息请如实说明，不要编造。"
+    "需要实时信息、新闻或公开网页资料时，使用当前可用的搜索能力，并根据检索结果回答，同时给出信息来源。"
 )
 
 WAYBILL_TOOL_PROMPT = (

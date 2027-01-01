@@ -45,16 +45,31 @@ def to_langchain_messages(turns: Sequence[ChatTurn]) -> list[BaseMessage]:
     return messages
 
 
+def _reasoning_from_block(block: object) -> str:
+    if not isinstance(block, dict) or block.get("type") != "reasoning":
+        return ""
+    if reasoning := block.get("reasoning"):
+        return str(reasoning)
+    parts: list[str] = []
+    for item in block.get("summary") or []:
+        if isinstance(item, dict) and item.get("text"):
+            parts.append(str(item["text"]))
+        elif isinstance(item, str) and item:
+            parts.append(item)
+    return "".join(parts)
+
+
 def _reasoning_delta(chunk: AIMessageChunk) -> str:
     reasoning = chunk.additional_kwargs.get("reasoning_content")
     if isinstance(reasoning, str) and reasoning:
         return reasoning
+    blocks = getattr(chunk, "content_blocks", None)
+    if isinstance(blocks, list):
+        text = "".join(_reasoning_from_block(block) for block in blocks)
+        if text:
+            return text
     if isinstance(chunk.content, list):
-        return "".join(
-            str(block.get("reasoning") or "")
-            for block in chunk.content
-            if isinstance(block, dict) and block.get("type") == "reasoning"
-        )
+        return "".join(_reasoning_from_block(block) for block in chunk.content)
     return ""
 
 

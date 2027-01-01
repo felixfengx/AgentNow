@@ -3,6 +3,14 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import {
   AuiIf,
@@ -19,7 +27,7 @@ import {
   Loader2Icon,
   MoreHorizontalIcon,
   PencilIcon,
-  PlusIcon,
+  SquarePenIcon,
   SearchIcon,
   TrashIcon
 } from 'lucide-react'
@@ -38,15 +46,30 @@ import {
 export const ThreadList: FC = () => {
   const [search, setSearch] = useState('')
   const hasThreads = useAuiState((s) => s.threads.threadIds.length > 0)
-  const searchQuery = hasThreads ? search : ''
+  const searchQuery = search
   const isSearching = searchQuery.trim().length > 0
 
   return (
-    <ThreadListRoot>
-      <ThreadListNew />
-      {hasThreads && <ThreadListSearch value={search} onValueChange={setSearch} />}
-      <ThreadListItems searchQuery={searchQuery} />
-      {!isSearching && <ThreadListArchived />}
+    <ThreadListRoot className="min-h-0 flex-1">
+      <ThreadListNew onClick={() => setSearch('')} title="新建对话（Ctrl + Shift + O）" />
+      <ThreadListSearch value={search} onValueChange={setSearch} />
+      <div className="flex items-center justify-between px-2.5 pb-2 pt-3 text-xs text-muted-foreground">
+        <span>{isSearching ? '搜索结果' : '最近会话'}</span>
+        <span title="会话仅保存在当前设备">本机</span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+        <ThreadListItems searchQuery={searchQuery} />
+        {!hasThreads && !isSearching && (
+          <AuiIf condition={(s) => !s.threads.isLoading}>
+            <p className="px-2.5 py-3 text-xs leading-6 text-muted-foreground">
+              暂无会话
+              <br />
+              发送第一条消息后，会话会显示在这里。
+            </p>
+          </AuiIf>
+        )}
+        {!isSearching && <ThreadListArchived />}
+      </div>
     </ThreadListRoot>
   )
 }
@@ -70,8 +93,8 @@ export const ThreadListSearch = forwardRef<
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         aria-label="搜索会话"
-        placeholder="搜索会话"
-        className={cn('h-8 ps-8 text-sm', className)}
+        placeholder="搜索会话标题"
+        className={cn('h-9 ps-8 text-sm shadow-none', className)}
         {...props}
       />
     </div>
@@ -288,22 +311,19 @@ export const ThreadListNew = forwardRef<
     <ThreadListPrimitive.New asChild>
       <Button
         ref={ref}
-        variant="ghost"
+        variant="outline"
         data-slot="aui_thread-list-new"
-        className={cn(
-          'border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground data-active:bg-primary data-active:text-primary-foreground mb-1 h-9 justify-start gap-2 rounded-lg border px-3 text-sm font-medium',
-          className
-        )}
+        className={cn('mb-2 h-10 w-full justify-start gap-2.5 px-3 shadow-none', className)}
         {...props}
       >
         {children ?? (
           <>
-            <PlusIcon data-slot="aui_thread-list-new-icon" className="size-4 shrink-0" />
+            <SquarePenIcon data-slot="aui_thread-list-new-icon" data-icon="inline-start" />
             <span
               data-slot="aui_thread-list-new-label"
               className={cn('whitespace-nowrap', labelClassName)}
             >
-              新建会话
+              新建对话
             </span>
           </>
         )}
@@ -349,7 +369,7 @@ export const ThreadListItem: FC = () => {
   return (
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
-      className="group hover:bg-sidebar-accent focus-visible:bg-sidebar-accent data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:font-medium has-focus-visible:bg-sidebar-accent has-data-[state=open]:bg-sidebar-accent relative flex h-8 items-center rounded-md transition-colors focus-visible:outline-none"
+      className="group border border-transparent hover:border-sidebar-border hover:bg-sidebar-accent hover:shadow-xs focus-visible:bg-sidebar-accent data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:font-medium has-focus-visible:bg-sidebar-accent has-data-[state=open]:bg-sidebar-accent relative flex h-9 items-center rounded-md transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none focus-visible:outline-none"
     >
       {isRenaming ? (
         <ThreadListItemRename
@@ -451,66 +471,138 @@ const ThreadListItemRename: FC<{
 
 const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
   const isArchived = useAuiState((s) => s.threadListItem.status) === 'archived'
+  const title = useAuiState((s) => s.threadListItem.title) || '新对话'
+  const aui = useAui()
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const deleteThread = async (): Promise<void> => {
+    setDeleting(true)
+    setError('')
+    try {
+      await aui.threadListItem.delete()
+      setConfirmOpen(false)
+    } catch {
+      setError('删除失败，请重试。')
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   return (
-    <ThreadListItemMorePrimitive.Root sharedFocusGroup>
-      <ThreadListItemMorePrimitive.Trigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          data-slot="aui_thread-list-item-more"
-          className="data-[state=open]:bg-accent absolute end-1.5 top-1/2 size-6 -translate-y-1/2 p-0 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-focus-visible:pointer-events-auto [@media(hover:hover)]:group-has-focus-visible:opacity-100 [@media(hover:hover)]:group-data-active:pointer-events-auto [@media(hover:hover)]:group-data-active:opacity-100 [@media(hover:hover)]:data-[state=open]:pointer-events-auto [@media(hover:hover)]:data-[state=open]:opacity-100"
+    <>
+      <ThreadListItemMorePrimitive.Root sharedFocusGroup>
+        <ThreadListItemMorePrimitive.Trigger asChild>
+          <Button
+            ref={moreRef}
+            variant="ghost"
+            size="icon"
+            data-slot="aui_thread-list-item-more"
+            className="data-[state=open]:bg-accent absolute end-1.5 top-1/2 size-6 -translate-y-1/2 p-0 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-focus-visible:pointer-events-auto [@media(hover:hover)]:group-has-focus-visible:opacity-100 [@media(hover:hover)]:group-data-active:pointer-events-auto [@media(hover:hover)]:group-data-active:opacity-100 [@media(hover:hover)]:data-[state=open]:pointer-events-auto [@media(hover:hover)]:data-[state=open]:opacity-100"
+          >
+            <MoreHorizontalIcon className="size-3.5" />
+            <span className="sr-only">更多操作</span>
+          </Button>
+        </ThreadListItemMorePrimitive.Trigger>
+        <ThreadListItemMorePrimitive.Content
+          side="right"
+          align="start"
+          sideOffset={6}
+          onCloseAutoFocus={(event) => {
+            if (confirmOpen) event.preventDefault()
+          }}
+          data-slot="aui_thread-list-item-more-content"
+          className="bg-popover text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-32 overflow-hidden rounded-xl border p-1.5 motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none"
         >
-          <MoreHorizontalIcon className="size-3.5" />
-          <span className="sr-only">更多操作</span>
-        </Button>
-      </ThreadListItemMorePrimitive.Trigger>
-      <ThreadListItemMorePrimitive.Content
-        side="right"
-        align="start"
-        sideOffset={6}
-        data-slot="aui_thread-list-item-more-content"
-        className="bg-popover text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-32 overflow-hidden rounded-xl border p-1.5 motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none"
-      >
-        <ThreadListItemMorePrimitive.Item
-          data-slot="aui_thread-list-item-more-item"
-          className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
-          onSelect={onRename}
-        >
-          <PencilIcon className="size-4" />
-          重命名
-        </ThreadListItemMorePrimitive.Item>
-        {isArchived ? (
-          <ThreadListItemPrimitive.Unarchive asChild>
-            <ThreadListItemMorePrimitive.Item
-              data-slot="aui_thread-list-item-more-item"
-              className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
-            >
-              <ArchiveRestoreIcon className="size-4" />
-              取消归档
-            </ThreadListItemMorePrimitive.Item>
-          </ThreadListItemPrimitive.Unarchive>
-        ) : (
-          <ThreadListItemPrimitive.Archive asChild>
-            <ThreadListItemMorePrimitive.Item
-              data-slot="aui_thread-list-item-more-item"
-              className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
-            >
-              <ArchiveIcon className="size-4" />
-              归档
-            </ThreadListItemMorePrimitive.Item>
-          </ThreadListItemPrimitive.Archive>
-        )}
-        <ThreadListItemPrimitive.Delete asChild>
+          <ThreadListItemMorePrimitive.Item
+            data-slot="aui_thread-list-item-more-item"
+            className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
+            onSelect={onRename}
+          >
+            <PencilIcon className="size-4" />
+            重命名
+          </ThreadListItemMorePrimitive.Item>
+          {isArchived ? (
+            <ThreadListItemPrimitive.Unarchive asChild>
+              <ThreadListItemMorePrimitive.Item
+                data-slot="aui_thread-list-item-more-item"
+                className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
+              >
+                <ArchiveRestoreIcon className="size-4" />
+                取消归档
+              </ThreadListItemMorePrimitive.Item>
+            </ThreadListItemPrimitive.Unarchive>
+          ) : (
+            <ThreadListItemPrimitive.Archive asChild>
+              <ThreadListItemMorePrimitive.Item
+                data-slot="aui_thread-list-item-more-item"
+                className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
+              >
+                <ArchiveIcon className="size-4" />
+                归档
+              </ThreadListItemMorePrimitive.Item>
+            </ThreadListItemPrimitive.Archive>
+          )}
           <ThreadListItemMorePrimitive.Item
             data-slot="aui_thread-list-item-more-item"
             className="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
+            onSelect={() => {
+              setError('')
+              setConfirmOpen(true)
+            }}
           >
             <TrashIcon className="size-4" />
             删除
           </ThreadListItemMorePrimitive.Item>
-        </ThreadListItemPrimitive.Delete>
-      </ThreadListItemMorePrimitive.Content>
-    </ThreadListItemMorePrimitive.Root>
+        </ThreadListItemMorePrimitive.Content>
+      </ThreadListItemMorePrimitive.Root>
+      <Dialog
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          if (!deleting) setConfirmOpen(open)
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-sm"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            cancelRef.current?.focus()
+          }}
+          onCloseAutoFocus={(event) => {
+            if (moreRef.current?.isConnected) {
+              event.preventDefault()
+              moreRef.current.focus()
+            }
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>删除这段对话？</DialogTitle>
+            <DialogDescription className="break-all">
+              “{title}”及其消息将从本机移除，删除后无法恢复。也可以选择归档保留记录。
+            </DialogDescription>
+          </DialogHeader>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              ref={cancelRef}
+              variant="outline"
+              disabled={deleting}
+              onClick={() => setConfirmOpen(false)}
+            >
+              取消
+            </Button>
+            <Button variant="destructive" disabled={deleting} onClick={() => void deleteThread()}>
+              {deleting ? '正在删除…' : '删除对话'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

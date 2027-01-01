@@ -275,24 +275,25 @@ const ThreadRoot: FC<{ isEmpty: boolean; autoFocus: boolean }> = ({ isEmpty, aut
 
   return (
     <ThreadPrimitive.Root
-      className="aui-root aui-thread-root bg-background @container flex h-full flex-col"
+      className="aui-root aui-thread-root bg-background @container flex h-full min-h-0 flex-col"
+      data-empty={isEmpty}
       style={{
-        ['--thread-max-width' as string]: '48rem',
-        ['--composer-bg' as string]: 'color-mix(in oklab, var(--color-muted) 30%, transparent)',
-        ['--composer-radius' as string]: '1rem',
-        ['--composer-padding' as string]: '8px'
+        ['--thread-max-width' as string]: '60rem',
+        ['--composer-bg' as string]: 'var(--card)',
+        ['--composer-radius' as string]: '0.875rem',
+        ['--composer-padding' as string]: '10px'
       }}
     >
       <ThreadPrimitive.Viewport
         ref={viewportRef}
         turnAnchor="top"
         data-slot="aui_thread-viewport"
-        className="relative flex flex-1 flex-col overflow-x-auto overflow-y-scroll scroll-smooth has-[.aui-edit-composer-input:focus]:scroll-pb-(--thread-footer-height)"
+        className="relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto motion-safe:scroll-smooth has-[.aui-edit-composer-input:focus]:scroll-pb-(--thread-footer-height)"
       >
         <div
           className={cn(
-            'mx-auto flex w-full max-w-(--thread-max-width) flex-1 flex-col px-4 pt-4',
-            isEmpty && 'justify-center'
+            'mx-auto flex w-full max-w-(--thread-max-width) flex-1 flex-col px-4 sm:px-6',
+            isEmpty ? 'workspace-new-thread' : 'pt-4'
           )}
         >
           <AuiIf condition={isNewChatView}>
@@ -304,7 +305,7 @@ const ThreadRoot: FC<{ isEmpty: boolean; autoFocus: boolean }> = ({ isEmpty, aut
 
           <ThreadLoadEarlier />
 
-          <div data-slot="aui_message-group" className="mb-14 flex flex-col gap-y-6 empty:hidden">
+          <div data-slot="aui_message-group" className="mb-4 flex flex-col gap-y-4 empty:hidden">
             <ThreadPrimitive.Messages>{() => <ThreadMessage />}</ThreadPrimitive.Messages>
             <ThreadReplyStatus />
           </div>
@@ -312,8 +313,8 @@ const ThreadRoot: FC<{ isEmpty: boolean; autoFocus: boolean }> = ({ isEmpty, aut
           <ThreadPrimitive.ViewportFooter
             ref={footerRef}
             className={cn(
-              'aui-thread-viewport-footer bg-background flex flex-col gap-4 overflow-visible pb-4 md:pb-6',
-              !isEmpty && 'sticky bottom-0 mt-auto rounded-t-(--composer-radius)'
+              'aui-thread-viewport-footer bg-background mt-auto flex flex-col gap-2 overflow-visible pb-2',
+              !isEmpty && 'sticky bottom-0 pt-1.5'
             )}
           >
             <ThreadScrollToBottom />
@@ -322,6 +323,7 @@ const ThreadRoot: FC<{ isEmpty: boolean; autoFocus: boolean }> = ({ isEmpty, aut
             <AuiIf condition={(s) => isNewChatView(s) && s.composer.isEmpty}>
               <ThreadSuggestions />
             </AuiIf>
+            <p className="composer-disclaimer">会话保存在本机 · 重要信息请核实后使用</p>
           </ThreadPrimitive.ViewportFooter>
         </div>
       </ThreadPrimitive.Viewport>
@@ -526,7 +528,7 @@ const ThreadWelcome: FC = () => {
 
 const ThreadSuggestions: FC = () => {
   return (
-    <div className="aui-thread-welcome-suggestions grid w-full grid-cols-1 gap-2 empty:hidden sm:grid-cols-2">
+    <div className="aui-thread-welcome-suggestions grid w-full grid-cols-1 gap-2 pt-0.5 empty:hidden sm:grid-cols-3">
       <ThreadPrimitive.Suggestions>{() => <ThreadSuggestionItem />}</ThreadPrimitive.Suggestions>
     </div>
   )
@@ -534,22 +536,22 @@ const ThreadSuggestions: FC = () => {
 
 const ThreadSuggestionItem: FC = () => {
   return (
-    <div className="aui-thread-welcome-suggestion-display fade-in slide-in-from-bottom-2 animate-in fill-mode-both duration-200 motion-reduce:animate-none">
-      <SuggestionPrimitive.Trigger send asChild>
+    <div className="aui-thread-welcome-suggestion-display">
+      <SuggestionPrimitive.Trigger
+        asChild
+        onClick={(event) => {
+          event.currentTarget
+            .closest('.aui-thread-root')
+            ?.querySelector<HTMLTextAreaElement>('.aui-composer-input')
+            ?.focus()
+        }}
+      >
         <button
           type="button"
-          className="aui-thread-welcome-suggestion group border-border hover:border-primary/40 hover:bg-accent focus-visible:ring-ring/50 flex w-full items-baseline gap-2.5 rounded-lg border px-3 py-2.5 text-start text-sm transition-colors outline-none focus-visible:ring-1 motion-reduce:transition-none"
+          className="aui-thread-welcome-suggestion group flex h-full w-full flex-col gap-1 rounded-lg border border-border bg-card px-3 py-2.5 text-start text-sm shadow-xs transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-ring/30 hover:bg-accent/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px motion-reduce:transition-none"
         >
-          <span
-            aria-hidden
-            className="text-primary font-mono text-xs transition-colors motion-reduce:transition-none"
-          >
-            {'>'}
-          </span>
-          <span className="min-w-0 flex-1 truncate">
-            <SuggestionPrimitive.Title className="aui-thread-welcome-suggestion-text-1 text-foreground" />{' '}
-            <SuggestionPrimitive.Description className="aui-thread-welcome-suggestion-text-2 text-muted-foreground empty:hidden" />
-          </span>
+          <SuggestionPrimitive.Title className="aui-thread-welcome-suggestion-text-1 font-medium text-foreground" />
+          <SuggestionPrimitive.Description className="aui-thread-welcome-suggestion-text-2 text-xs leading-5 text-muted-foreground empty:hidden" />
         </button>
       </SuggestionPrimitive.Trigger>
     </div>
@@ -562,13 +564,13 @@ const Composer: FC<{ autoFocus: boolean }> = ({ autoFocus }) => {
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
-          className="border-input focus-within:border-primary/60 focus-within:ring-primary/10 shadow-sm focus-within:ring-4 data-[dragging=true]:border-ring flex w-full cursor-text flex-col gap-2 rounded-(--composer-radius) border bg-(--composer-bg) p-(--composer-padding) transition-[border-color] data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))]"
+          className="border-input hover:border-ring/40 focus-within:border-ring/70 shadow-sm data-[dragging=true]:border-ring flex w-full cursor-text flex-col gap-2 rounded-(--composer-radius) border bg-(--composer-bg) p-(--composer-padding) transition-[border-color,box-shadow] duration-150 hover:shadow-md focus-within:ring-2 focus-within:ring-ring/10 focus-within:shadow-md motion-reduce:transition-none data-[dragging=true]:border-dashed data-[dragging=true]:bg-accent"
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
-            placeholder="输入消息，按 Enter 发送"
-            className="aui-composer-input caret-primary placeholder:text-muted-foreground/60 max-h-48 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-base leading-6 outline-none"
-            rows={1}
+            placeholder="描述任务，或继续追问…"
+            className="aui-composer-input caret-primary placeholder:text-muted-foreground max-h-48 min-h-12 w-full resize-none bg-transparent px-2 py-1 text-[15px] leading-6 outline-none"
+            rows={2}
             autoFocus={autoFocus}
             enterKeyHint="send"
             aria-label="消息输入框"
@@ -643,7 +645,7 @@ const ComposerAction: FC = () => {
               type="button"
               variant="default"
               size="icon"
-              className="aui-composer-send size-7 rounded-full"
+              className="aui-composer-send size-8 rounded-lg"
               aria-label="发送"
             >
               <ArrowUpIcon className="aui-composer-send-icon size-4" />
@@ -676,7 +678,7 @@ const ComposerAction: FC = () => {
               type="button"
               variant="default"
               size="icon"
-              className="aui-composer-cancel size-7 rounded-full"
+              className="aui-composer-cancel size-8 rounded-lg"
               aria-label={isSending ? '取消发送' : '停止生成'}
             >
               <SquareIcon className="aui-composer-cancel-icon size-3.5 fill-current" />
@@ -787,7 +789,7 @@ const AssistantMessage: FC = () => {
     >
       <div
         data-slot="aui_assistant-message-content"
-        className="text-foreground px-2 leading-relaxed wrap-break-word"
+        className="text-foreground px-2 text-[15px] leading-7 wrap-break-word"
       >
         <MessagePrimitive.GroupedParts groupBy={groupBy}>
           {({ part, children }) => {
@@ -977,7 +979,7 @@ const UserMessage: FC = () => {
       <UserMessageAttachments />
 
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
-        <div className="aui-user-message-content peer bg-primary text-primary-foreground rounded-(--composer-radius) px-4 py-2 wrap-break-word empty:hidden">
+        <div className="aui-user-message-content peer bg-muted text-foreground rounded-xl px-4 py-3 text-[15px] leading-7 wrap-break-word empty:hidden">
           <MessagePrimitive.Parts components={{ File: UserFilePart, Image: UserImagePart }} />
         </div>
         <div className="aui-user-action-bar-wrapper absolute start-0 top-1/2 -translate-x-full -translate-y-1/2 pe-2 peer-empty:hidden rtl:translate-x-full">

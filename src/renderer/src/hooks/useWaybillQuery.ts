@@ -17,7 +17,7 @@ function readErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function useWaybillQuery(): {
-  loginAndQuery: (phone: string, messageCode: string) => Promise<void>
+  loginAndQuery: (phone: string, messageCode: string, continueQuery?: boolean) => Promise<void>
   queryNow: () => Promise<void>
 } {
   const setQuerying = useWaybillStore((s) => s.setQuerying)
@@ -55,16 +55,22 @@ export function useWaybillQuery(): {
     }
   }
 
-  const loginAndQuery = async (phone: string, messageCode: string): Promise<void> => {
+  const loginAndQuery = async (
+    phone: string,
+    messageCode: string,
+    continueQuery = true
+  ): Promise<void> => {
+    if (useWaybillStore.getState().querying) return
     setQuerying(true)
     setError(null)
     try {
       const session = await loginWithCode({ phone, message_code: messageCode })
       useAuthStore.getState().setSession(session)
       closeLogin()
-      await queryNow()
+      if (continueQuery) await queryNow()
     } catch (error) {
       setError(readErrorMessage(error, '登录失败'))
+    } finally {
       setQuerying(false)
     }
   }
